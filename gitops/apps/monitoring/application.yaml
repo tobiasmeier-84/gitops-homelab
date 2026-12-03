@@ -42,6 +42,8 @@ spec:
             requests: {cpu: 30m, memory: 64Mi}
             limits: {memory: 128Mi}
         kube-state-metrics:
+          metricLabelsAllowlist:
+            - "cronjobs=[homelab.solsys.dev/backup]"   # tag-based backup monitoring (kube_cronjob_labels)
           resources:
             requests: {cpu: 20m, memory: 64Mi}
             limits: {memory: 128Mi}
@@ -82,15 +84,41 @@ spec:
                         - key: kubernetes.io/hostname
                           operator: NotIn
                           values: [mimas]     # least unrequested CPU
-        # ---- Alertmanager: stage 1 sends nothing (the e-mail receiver comes in stage 2) --------------
+        # ---- Alertmanager: e-mail (mission-control@) ONLY for severity=urgent; subject prefix = domain label (belt/un/mcrn)
         alertmanager:
           config:
+            global:
+              smtp_smarthost: mail.cyon.ch:465          # implicit TLS (port 465)
+              smtp_from: mission-control@solsys.dev
+              smtp_auth_username: mission-control@solsys.dev
+              smtp_auth_password_file: /etc/alertmanager/secrets/alertmanager-smtp/password
+              smtp_require_tls: false                   # no STARTTLS: port 465 is TLS from the first byte
             route:
               receiver: "null"
-              group_by: [alertname, namespace]
+              group_by: [alertname, domain]
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 12h
+              routes:
+                - matchers:
+                    - severity="urgent"
+                  receiver: mail
             receivers:
               - name: "null"
+              - name: mail
+                email_configs:
+                  - to: admin@solsys.dev
+                    send_resolved: true
+                    headers:
+                      Subject: '[{{ .CommonLabels.domain }}] {{ .Status | toUpper }}: {{ .GroupLabels.alertname }}'
+                    html: ""
+                    text: |-
+                      {{ range .Alerts }}{{ .Status | toUpper }}: {{ .Annotations.summary }}
+                      {{ .Annotations.description }}
+                      {{ end }}
+                      Dashboard: https://grafana.mcrn.solsys.dev/
           alertmanagerSpec:
+            secrets: [alertmanager-smtp]  # mounted at /etc/alertmanager/secrets/alertmanager-smtp/
             replicas: 3                  # clustered, one per node
             podAntiAffinity: hard
             resources:

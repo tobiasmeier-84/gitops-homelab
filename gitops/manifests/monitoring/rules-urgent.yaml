@@ -1,0 +1,81 @@
+# Urgent alerts: ONLY severity=urgent is e-mailed (Alertmanager route). domain = subject prefix:
+# belt = infrastructure, un = admin/monitoring, mcrn = security/certificates. Everything else stays on the dashboard.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: urgent-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: urgent-infrastructure
+      rules:
+        - alert: NodeNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 5m
+          labels: {severity: urgent, domain: belt}
+          annotations:
+            summary: "RKE2 node {{ $labels.node }} is not Ready"
+            description: "Node {{ $labels.node }} has been NotReady for 5 minutes. Pods fail over after about 6-7 minutes (see ADR-0056)."
+        - alert: LonghornVolumeFaulted
+          expr: longhorn_volume_robustness == 3
+          for: 5m
+          labels: {severity: urgent, domain: belt}
+          annotations:
+            summary: "Longhorn volume {{ $labels.volume }} is FAULTED"
+            description: "Volume {{ $labels.volume }} ({{ $labels.pvc_namespace }}/{{ $labels.pvc }}) is faulted: data at risk."
+        - alert: LonghornVolumeDegraded
+          expr: longhorn_volume_robustness == 2
+          for: 30m
+          labels: {severity: urgent, domain: belt}
+          annotations:
+            summary: "Longhorn volume {{ $labels.volume }} degraded for 30 minutes"
+            description: "Volume {{ $labels.volume }} ({{ $labels.pvc_namespace }}/{{ $labels.pvc }}) has had fewer replicas than wanted for 30 minutes."
+        - alert: ArgoCDAppUnhealthy
+          expr: argocd_app_info{health_status=~"Degraded|Missing"} == 1
+          for: 1h
+          labels: {severity: urgent, domain: belt}
+          annotations:
+            summary: "ArgoCD app {{ $labels.name }} is {{ $labels.health_status }}"
+            description: "Application {{ $labels.name }} has been {{ $labels.health_status }} for an hour."
+    - name: urgent-backups
+      rules:
+        # Tag-based: every CronJob labelled homelab.solsys.dev/backup=daily|weekly is covered, no rule edits for new apps.
+        # NOTE: this proves the JOB succeeded, not that the data is fresh (real freshness metric: BACKLOG).
+        - alert: BackupLastRunFailed
+          expr: |
+            (
+              ((kube_cronjob_status_last_schedule_time - kube_cronjob_status_last_successful_time) > 0)
+              and on (namespace, cronjob) (kube_cronjob_status_active == 0)
+            ) and on (namespace, cronjob) kube_cronjob_labels{label_homelab_solsys_dev_backup!=""}
+          for: 10m
+          labels: {severity: urgent, domain: belt}
+          annotations:
+            summary: "Backup {{ $labels.namespace }}/{{ $labels.cronjob }}: last run failed"
+            description: "The newest run of {{ $labels.cronjob }} did not succeed. Check the job and its notification mail."
+        - alert: BackupStaleDaily
+          expr: |
+            ((time() - kube_cronjob_status_last_successful_time) > 129600)
+            and on (namespace, cronjob) kube_cronjob_labels{label_homelab_solsys_dev_backup="daily"}
+          for: 10m
+          labels: {severity: urgent, domain: belt}
+          annotations:
+            summary: "Backup {{ $labels.namespace }}/{{ $labels.cronjob }}: no success for 36 hours"
+            description: "Daily backup {{ $labels.cronjob }} has not completed successfully for more than 36 hours."
+        - alert: BackupStaleWeekly
+          expr: |
+            ((time() - kube_cronjob_status_last_successful_time) > 691200)
+            and on (namespace, cronjob) kube_cronjob_labels{label_homelab_solsys_dev_backup="weekly"}
+          for: 10m
+          labels: {severity: urgent, domain: belt}
+          annotations:
+            summary: "Backup {{ $labels.namespace }}/{{ $labels.cronjob }}: no success for 8 days"
+            description: "Weekly backup {{ $labels.cronjob }} has not completed successfully for more than 8 days."
+    - name: urgent-certificates
+      rules:
+        - alert: CertificateExpiresSoon
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 14 * 86400
+          for: 1h
+          labels: {severity: urgent, domain: mcrn}
+          annotations:
+            summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in under 14 days"
+            description: "cert-manager should renew at 30 days; renewal is evidently failing."

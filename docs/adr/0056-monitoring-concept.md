@@ -57,3 +57,10 @@ All first-stage pods and volumes had landed on rhea, the node that failed last w
 A separate Application `monitoring-config` (gitops/manifests/monitoring) holds PodMonitors for Longhorn managers (port `manager`) and all ArgoCD components (port `metrics`) plus the provisioned dashboard "Homelab overview". PodMonitors are used so no chart value (metrics.enabled) or Service is needed. Backup tiles show Job results only; real data freshness and alerting follow in stage 2.
 
 RKE2's default NetworkPolicy in kube-system allows only port 53 to CoreDNS; the NetworkPolicy `allow-prometheus-coredns-metrics` (monitoring-config) opens 9153 for Prometheus only. argocd-dex-server is excluded from scraping (unused).
+
+## Addendum: Stage 2 (urgent alerts by e-mail)
+
+- Alertmanager sends e-mail via mission-control@solsys.dev (cyon, port 465) to admin@solsys.dev, ONLY for `severity=urgent`; the subject prefix is the `domain` label ([belt] infrastructure, [un] admin/monitoring, [mcrn] security/certificates). Everything else (e.g. KubeCPUOvercommit) stays on the dashboard.
+- The SMTP password lives in `ansible/secrets/alertmanager-smtp.enc.yaml` (SOPS), becomes the Secret `alertmanager-smtp` (Ansible, tag monitoring_secrets) and is read by Alertmanager as a file.
+- Backups are monitored by tag: CronJobs carry `homelab.solsys.dev/backup: daily|weekly` (chart value `backupTier`, default daily); generic rules cover every labelled CronJob (last run failed, stale > 36 h / 8 days). `rocinante-upload` is deliberately NOT labelled: its job spans several nights for a big backup, so a generic age rule would raise false alarms. It needs its own rule.
+- The rules prove that a JOB succeeded, not that the data is fresh. A real freshness metric is on the BACKLOG.

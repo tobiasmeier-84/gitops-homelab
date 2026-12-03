@@ -58,3 +58,24 @@
         admin-password: "{{ lookup('env', 'grafana_admin_password') | trim }}"
   when: inventory_hostname == groups['rke2_nodes'][0]
   no_log: true
+
+- name: Fail loudly if the Alertmanager SMTP password is not set
+  fail:
+    msg: "alertmanager_smtp_password not set - did you run 'source ~/homelab-env.sh' (ansible/secrets/alertmanager-smtp.enc.yaml)?"
+  when: inventory_hostname == groups['rke2_nodes'][0] and lookup('env', 'alertmanager_smtp_password') == ""
+
+# mounted into Alertmanager as a file (smtp_auth_password_file), so the password never lands in git or Helm values
+- name: Create the Alertmanager SMTP password secret (mission-control@solsys.dev)
+  kubernetes.core.k8s:
+    kubeconfig: /etc/rancher/rke2/rke2.yaml
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: alertmanager-smtp
+        namespace: monitoring
+      type: Opaque
+      stringData:
+        password: "{{ lookup('env', 'alertmanager_smtp_password') | trim }}"
+  when: inventory_hostname == groups['rke2_nodes'][0]
+  no_log: true

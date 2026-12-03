@@ -3,6 +3,8 @@ kind: CronJob
 metadata:
   name: {{ .Values.appName }}-backup
   namespace: {{ .Values.namespace }}
+  labels:
+    homelab.solsys.dev/backup: {{ .Values.backupTier | default "daily" | quote }}   # monitored by the generic backup rules
 spec:
   schedule: "{{ .Values.schedule }}"
 {{- if .Values.timeZone }}

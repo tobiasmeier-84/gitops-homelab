@@ -994,7 +994,7 @@ data:
         {
           "id": 20,
           "type": "row",
-          "title": "Backups (job result, not data freshness)",
+          "title": "Backups (job result by tag, not data freshness)",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -1006,14 +1006,14 @@ data:
         },
         {
           "id": 21,
-          "type": "stat",
-          "title": "Last success: Nextcloud prepare",
-          "description": "Prepare runs daily 08:15; clean skips while stage is busy do not count as success.",
+          "type": "table",
+          "title": "Backup jobs (tag homelab.solsys.dev/backup)",
+          "description": "Every CronJob with the label homelab.solsys.dev/backup appears here automatically. Time since last successful run.",
           "gridPos": {
             "x": 0,
             "y": 32,
-            "w": 6,
-            "h": 4
+            "w": 18,
+            "h": 8
           },
           "datasource": {
             "type": "prometheus",
@@ -1021,8 +1021,9 @@ data:
           },
           "targets": [
             {
-              "expr": "time() - kube_cronjob_status_last_successful_time{cronjob=\"rocinante-backup\"}",
+              "expr": "time() - kube_cronjob_status_last_successful_time * on (namespace, cronjob) group_left (label_homelab_solsys_dev_backup) kube_cronjob_labels{label_homelab_solsys_dev_backup!=\"\"}",
               "instant": true,
+              "format": "table",
               "refId": "A",
               "datasource": {
                 "type": "prometheus",
@@ -1031,182 +1032,80 @@ data:
             }
           ],
           "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Since last success"
+                },
+                "properties": [
                   {
-                    "color": "green",
-                    "value": null
+                    "id": "unit",
+                    "value": "s"
                   },
                   {
-                    "color": "orange",
-                    "value": 172800
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background"
+                    }
                   },
                   {
-                    "color": "red",
-                    "value": 432000
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 129600
+                        },
+                        {
+                          "color": "red",
+                          "value": 259200
+                        }
+                      ]
+                    }
                   }
                 ]
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "noValue": "0"
-            },
-            "overrides": []
+              }
+            ]
           },
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "textMode": "value",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true,
+                  "__name__": true,
+                  "container": true,
+                  "endpoint": true,
+                  "instance": true,
+                  "job": true,
+                  "pod": true,
+                  "service": true
+                },
+                "renameByName": {
+                  "Value": "Since last success",
+                  "label_homelab_solsys_dev_backup": "tier",
+                  "cronjob": "backup",
+                  "namespace": "namespace"
+                }
+              }
             }
+          ],
+          "options": {
+            "showHeader": true
           }
         },
         {
           "id": 22,
           "type": "stat",
-          "title": "Last success: Nextcloud upload",
-          "description": "",
-          "gridPos": {
-            "x": 6,
-            "y": 32,
-            "w": 6,
-            "h": 4
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "expr": "time() - kube_cronjob_status_last_successful_time{cronjob=\"rocinante-upload\"}",
-              "instant": true,
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  },
-                  {
-                    "color": "orange",
-                    "value": 172800
-                  },
-                  {
-                    "color": "red",
-                    "value": 432000
-                  }
-                ]
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "noValue": "0"
-            },
-            "overrides": []
-          },
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "textMode": "value",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            }
-          }
-        },
-        {
-          "id": 23,
-          "type": "stat",
-          "title": "Last success: forscher",
-          "description": "",
-          "gridPos": {
-            "x": 12,
-            "y": 32,
-            "w": 6,
-            "h": 4
-          },
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "targets": [
-            {
-              "expr": "time() - kube_cronjob_status_last_successful_time{cronjob=\"forscher-backup\"}",
-              "instant": true,
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  },
-                  {
-                    "color": "orange",
-                    "value": 129600
-                  },
-                  {
-                    "color": "red",
-                    "value": 259200
-                  }
-                ]
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "noValue": "0"
-            },
-            "overrides": []
-          },
-          "options": {
-            "colorMode": "background",
-            "graphMode": "none",
-            "textMode": "value",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            }
-          }
-        },
-        {
-          "id": 24,
-          "type": "stat",
-          "title": "Failed backup jobs",
-          "description": "",
+          "title": "Backups whose last run failed",
+          "description": "Same condition as the urgent alert BackupLastRunFailed.",
           "gridPos": {
             "x": 18,
             "y": 32,
@@ -1219,7 +1118,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum(kube_job_status_failed{job_name=~\"rocinante-backup.*|rocinante-upload.*|forscher-backup.*\"}) or vector(0)",
+              "expr": "count((((kube_cronjob_status_last_schedule_time - kube_cronjob_status_last_successful_time) > 0) and on (namespace, cronjob) (kube_cronjob_status_active == 0)) and on (namespace, cronjob) kube_cronjob_labels{label_homelab_solsys_dev_backup!=\"\"}) or vector(0)",
               "instant": true,
               "refId": "A",
               "datasource": {
@@ -1231,6 +1130,10 @@ data:
           "fieldConfig": {
             "defaults": {
               "unit": "none",
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              },
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
@@ -1239,15 +1142,11 @@ data:
                     "value": null
                   },
                   {
-                    "color": "orange",
+                    "color": "red",
                     "value": 1
                   }
                 ]
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "noValue": "0"
+              }
             },
             "overrides": []
           },

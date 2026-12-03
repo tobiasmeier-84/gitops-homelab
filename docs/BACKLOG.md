@@ -283,3 +283,9 @@ and needs updating to match — otherwise the docs actively mislead anyone
   heartbeat and a Proxmox-side node/quorum check; (4) ntfy; (5) Loki + syslog + SNMP. RKE2 control-plane metrics
   (etcd, scheduler, controller-manager, kube-proxy) are not scraped: set `etcd-expose-metrics: true` and the
   `*-arg: bind-address=0.0.0.0` options in the RKE2 config, restart the servers one at a time, then enable the targets.
+
+## Monitoring stage 2 follow-ups
+- Own alert rule for `rocinante-upload` (several nights per big backup; alert on "stuck for N days", not on job age).
+- Real backup freshness metric (newest complete archive per chain from the worker), replacing "job succeeded".
+- Certificates issued by certbot on deimos (Pomerium wildcard-style names) are not covered by the cert-manager rule: add a TLS probe (blackbox) in stage 3.
+- Proxmox hosts via node-exporter + pve-exporter (task #23); network devices + weather map (task #24).
