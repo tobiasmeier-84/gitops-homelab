@@ -55,3 +55,5 @@ All first-stage pods and volumes had landed on rhea, the node that failed last w
 ## Addendum: Stage 1c (scrape targets and overview dashboard)
 
 A separate Application `monitoring-config` (gitops/manifests/monitoring) holds PodMonitors for Longhorn managers (port `manager`) and all ArgoCD components (port `metrics`) plus the provisioned dashboard "Homelab overview". PodMonitors are used so no chart value (metrics.enabled) or Service is needed. Backup tiles show Job results only; real data freshness and alerting follow in stage 2.
+
+RKE2's default NetworkPolicy in kube-system allows only port 53 to CoreDNS; the NetworkPolicy `allow-prometheus-coredns-metrics` (monitoring-config) opens 9153 for Prometheus only. argocd-dex-server is excluded from scraping (unused).
