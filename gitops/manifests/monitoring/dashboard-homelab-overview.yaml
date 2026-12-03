@@ -363,7 +363,7 @@ data:
           },
           "targets": [
             {
-              "expr": "count(up{job=~\".*prometheus\"} == 1)",
+              "expr": "count(up{job=\"monitoring-kube-prometheus-prometheus\",endpoint=\"http-web\"} == 1)",
               "instant": true,
               "refId": "A",
               "datasource": {
