@@ -64,3 +64,20 @@ parameters:
   numberOfReplicas: "3"
   diskSelector: "slow"
   staleReplicaTimeout: "30"
+---
+# One replica ON THE NODE OF THE POD (strict-local), placed when the pod is scheduled. For apps that replicate
+# themselves (Prometheus x2, Alertmanager x3, ADR-0056): with pod anti-affinity every instance keeps its data
+# on its own node, so one dead node takes out one instance, not all of them.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-general-local
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  numberOfReplicas: "1"
+  dataLocality: "strict-local"
+  diskSelector: "general"
+  staleReplicaTimeout: "30"

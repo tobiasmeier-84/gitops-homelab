@@ -102,6 +102,7 @@
 # for workloads that explicitly request it (e.g. Nextcloud's database) ----
 
 - name: Deploy Longhorn StorageClasses (bulk default, fast opt-in)
+  tags: [longhorn_storageclass]
   kubernetes.core.k8s:
     kubeconfig: /etc/rancher/rke2/rke2.yaml
     definition: "{{ lookup('template', 'longhorn-storageclasses.yaml.j2') }}"
@@ -126,3 +127,13 @@
     state: present
   when: inventory_hostname == groups['rke2_nodes'][0]
   tags: [longhorn_orphan]
+
+# ---- Pods on a node that is down are deleted so they restart elsewhere (ADR-0056 addendum) ----
+
+- name: Set Longhorn to delete StatefulSet and Deployment pods of a down node (ADR-0056)
+  kubernetes.core.k8s:
+    kubeconfig: /etc/rancher/rke2/rke2.yaml
+    definition: "{{ lookup('template', 'longhorn-node-down-pod-deletion-policy-setting.yaml.j2') }}"
+    state: present
+  when: inventory_hostname == groups['rke2_nodes'][0]
+  tags: [longhorn_nodedown]

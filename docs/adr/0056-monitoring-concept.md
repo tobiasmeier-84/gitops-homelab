@@ -36,3 +36,18 @@ syslog of the network devices as a nice-to-have.
 - Grafana login depends on Entra ID and Pomerium (deimos, no HA, ADR-0047); the local admin is the way in when they fail.
 - One more rollout path: Entra (tofu) -> DNS (tofu) -> HAProxy + Pomerium (Ansible) -> secrets (Ansible) -> app (git push).
 - Rollback: delete the ArgoCD app and the namespace; the CRDs may stay. Remove the Pomerium route and the HAProxy line.
+
+
+## Addendum 2026-12-03: the stack survives the loss of one node
+All first-stage pods and volumes had landed on rhea, the node that failed last week. Now:
+- Prometheus runs twice (hard pod anti-affinity, independent scraping, Service with ClientIP session affinity so graphs
+  do not flip); Alertmanager runs three clustered replicas, one per node.
+- Their volumes use the new StorageClass `longhorn-general-local` (1 replica, strict-local, WaitForFirstConsumer): each
+  instance keeps its data on its own node and the application provides the redundancy. Replicating Prometheus data
+  through Longhorn as well would only multiply its writes.
+- Grafana stays one pod on a 3-replica volume (`longhorn-general`), because it is tiny and Grafana would need a shared
+  database for two replicas. It restarts on another node after a node loss (about 6-7 minutes).
+- That needs the Longhorn setting `node-down-pod-deletion-policy = delete-both-statefulset-and-deployment-pod`
+  (default `do-nothing`): pods of a down node are deleted so their volumes are released. It is cluster-wide, so
+  other Deployments on RWO volumes (Nextcloud) fail over the same way. Never decided before; the pallas outage showed the gap.
+- Risk: with a flapping node, pods are deleted and rescheduled. Accepted: the volumes keep 3 replicas.

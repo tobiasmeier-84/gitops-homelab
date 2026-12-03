@@ -51,11 +51,15 @@ spec:
             limits: {memory: 64Mi}
         # Service monitors/rules of other namespaces (Longhorn, ArgoCD, backups) are picked up too
         prometheus:
+          service:
+            sessionAffinity: ClientIP   # graphs do not flip between the two instances
           prometheusSpec:
             serviceMonitorSelectorNilUsesHelmValues: false
             podMonitorSelectorNilUsesHelmValues: false
             ruleSelectorNilUsesHelmValues: false
             probeSelectorNilUsesHelmValues: false
+            replicas: 2                  # two independent Prometheus, one per node (the pair is the redundancy)
+            podAntiAffinity: hard
             retention: 7d
             retentionSize: 8GB
             resources:
@@ -64,7 +68,7 @@ spec:
             storageSpec:
               volumeClaimTemplate:
                 spec:
-                  storageClassName: longhorn-general-single-replica   # metrics are not worth 3 replicas
+                  storageClassName: longhorn-general-local   # 1 replica on the pod's own node; the second Prometheus is the redundancy
                   accessModes: ["ReadWriteOnce"]
                   resources:
                     requests:
@@ -87,26 +91,19 @@ spec:
             receivers:
               - name: "null"
           alertmanagerSpec:
+            replicas: 3                  # clustered, one per node
+            podAntiAffinity: hard
             resources:
               requests: {cpu: 20m, memory: 64Mi}
               limits: {memory: 128Mi}
             storage:
               volumeClaimTemplate:
                 spec:
-                  storageClassName: longhorn-general-single-replica
+                  storageClassName: longhorn-general-local
                   accessModes: ["ReadWriteOnce"]
                   resources:
                     requests:
                       storage: 1Gi
-            affinity:
-              nodeAffinity:
-                preferredDuringSchedulingIgnoredDuringExecution:
-                  - weight: 100
-                    preference:
-                      matchExpressions:
-                        - key: kubernetes.io/hostname
-                          operator: NotIn
-                          values: [mimas]
         # ---- Grafana: reached ONLY through Pomerium (grafana.mcrn.solsys.dev -> NodePort 30300 on the
         # three nodes' DMZ-ingress addresses), login with Entra ID (app grafana-belt, roles belt.*) ----------
         grafana:
@@ -122,7 +119,7 @@ spec:
             type: Recreate                           # RWO volume
           persistence:
             enabled: true
-            storageClassName: longhorn-general-single-replica
+            storageClassName: longhorn-general      # 3 replicas: tiny volume, Grafana restarts on any node
             size: 2Gi
           resources:
             requests: {cpu: 50m, memory: 256Mi}
