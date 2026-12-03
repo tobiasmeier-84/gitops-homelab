@@ -22,6 +22,7 @@ syslog of the network devices as a nice-to-have.
 - Access: Grafana only through Pomerium (`grafana.mcrn.solsys.dev`, admin plane, like Proxmox) with native Entra OIDC:
   new app `grafana-belt`, roles `belt.captain/crew/passenger` -> Grafana Admin/Editor/Viewer, `role_attribute_strict`.
   A local break-glass admin exists (secret from Ansible, env `grafana_admin_password`).
+  The Pomerium certificate (role `pomerium`, certbot DNS-01) is expanded with the name `grafana.mcrn.solsys.dev`.
 - Namespace `monitoring` is pod-security `privileged` (node-exporter needs hostNetwork/hostPID/hostPath); only this namespace.
 - RKE2 control-plane targets (etcd, scheduler, controller-manager, kube-proxy) are disabled: RKE2 binds their metrics to
   localhost, so the default targets would be permanently down and fire false alerts. Enabling them needs an RKE2 config

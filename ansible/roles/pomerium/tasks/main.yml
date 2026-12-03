@@ -74,6 +74,7 @@
 
 # Issues the certificate on a fresh VM, and re-issues it (--expand) whenever a name is missing.
 # New name 2026-10-23: behemoth.mcrn.solsys.dev (Plex admin UI behind Pomerium).
+# New name 2026-12-03: grafana.mcrn.solsys.dev (Grafana, ADR-0056).
 - name: Obtain or expand certificate via certbot (DNS-01)
   command: >
     certbot certonly --dns-cloudflare
@@ -81,9 +82,9 @@
     --dns-cloudflare-propagation-seconds 60
     --non-interactive --agree-tos -m admin@solsys.dev
     --cert-name deimos.mcrn.solsys.dev --expand
-    -d deimos.mcrn.solsys.dev -d belt.mcrn.solsys.dev -d behemoth.mcrn.solsys.dev
+    -d deimos.mcrn.solsys.dev -d belt.mcrn.solsys.dev -d behemoth.mcrn.solsys.dev -d grafana.mcrn.solsys.dev
     --deploy-hook /etc/letsencrypt/renewal-hooks/deploy/pomerium-permissions.sh
-  when: "'behemoth.mcrn.solsys.dev' not in pomerium_cert_names.stdout"
+  when: "'behemoth.mcrn.solsys.dev' not in pomerium_cert_names.stdout or 'grafana.mcrn.solsys.dev' not in pomerium_cert_names.stdout"
 
 - name: Deploy Pomerium config
   template:
