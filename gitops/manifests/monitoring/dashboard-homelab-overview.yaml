@@ -429,8 +429,8 @@ data:
           },
           "targets": [
             {
-              "expr": "1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))",
-              "legendFormat": "{{instance}}",
+              "expr": "(1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * on (instance) group_left (nodename) node_uname_info",
+              "legendFormat": "{{nodename}}",
               "refId": "A",
               "datasource": {
                 "type": "prometheus",
@@ -476,8 +476,8 @@ data:
           },
           "targets": [
             {
-              "expr": "1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes",
-              "legendFormat": "{{instance}}",
+              "expr": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * on (instance) group_left (nodename) node_uname_info",
+              "legendFormat": "{{nodename}}",
               "refId": "A",
               "datasource": {
                 "type": "prometheus",
