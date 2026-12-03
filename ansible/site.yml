@@ -114,3 +114,9 @@
   tags: [app_backup]
   roles:
     - app-backup-secrets
+
+- name: Monitoring namespace and secrets (ADR-0056)
+  hosts: rke2_nodes
+  tags: [monitoring_secrets]
+  roles:
+    - monitoring-secrets

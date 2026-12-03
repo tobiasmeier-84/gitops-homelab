@@ -1,0 +1,60 @@
+---
+# Namespace + secrets for the monitoring stack (ADR-0056). Run BEFORE the ArgoCD app `monitoring` syncs:
+#   ansible-playbook site.yml --tags monitoring_secrets --limit rke2_nodes
+# Credentials come from the environment (source ~/homelab-env.sh), never from git or chat.
+- name: Fail loudly if the Grafana credentials aren't set
+  fail:
+    msg: "grafana_entraid_client_id / grafana_entraid_client_secret / grafana_admin_password not set - did you run 'source ~/homelab-env.sh'?"
+  when: >
+    inventory_hostname == groups['rke2_nodes'][0] and
+    (lookup('env', 'grafana_entraid_client_id') == "" or
+     lookup('env', 'grafana_entraid_client_secret') == "" or
+     lookup('env', 'grafana_admin_password') == "")
+
+# privileged: node-exporter needs hostNetwork/hostPID/hostPath (like the behemoth namespace, only this one is relaxed)
+- name: Create the monitoring namespace (pod-security privileged for node-exporter)
+  kubernetes.core.k8s:
+    kubeconfig: /etc/rancher/rke2/rke2.yaml
+    definition:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: monitoring
+        labels:
+          pod-security.kubernetes.io/enforce: privileged
+          pod-security.kubernetes.io/enforce-version: latest
+          pod-security.kubernetes.io/warn: privileged
+          pod-security.kubernetes.io/audit: privileged
+  when: inventory_hostname == groups['rke2_nodes'][0]
+
+- name: Create the Grafana OIDC credentials secret
+  kubernetes.core.k8s:
+    kubeconfig: /etc/rancher/rke2/rke2.yaml
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: grafana-oidc-credentials
+        namespace: monitoring
+      type: Opaque
+      stringData:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_ID: "{{ lookup('env', 'grafana_entraid_client_id') | trim }}"
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: "{{ lookup('env', 'grafana_entraid_client_secret') | trim }}"
+  when: inventory_hostname == groups['rke2_nodes'][0]
+  no_log: true
+
+- name: Create the Grafana break-glass admin secret
+  kubernetes.core.k8s:
+    kubeconfig: /etc/rancher/rke2/rke2.yaml
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: grafana-admin
+        namespace: monitoring
+      type: Opaque
+      stringData:
+        admin-user: admin
+        admin-password: "{{ lookup('env', 'grafana_admin_password') | trim }}"
+  when: inventory_hostname == groups['rke2_nodes'][0]
+  no_log: true

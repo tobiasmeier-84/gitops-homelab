@@ -299,3 +299,74 @@ resource "azuread_group_member" "admin_rocinante_captain" {
   group_object_id  = azuread_group.rbac["rocinante-captain"].object_id
   member_object_id = data.azuread_user.admin.object_id
 }
+
+
+# ---- Grafana (ADR-0056): native OIDC behind the Pomerium route grafana.mcrn.solsys.dev ---------------
+resource "random_uuid" "grafana_app_role_ids" {
+  for_each = toset(["belt-captain", "belt-crew", "belt-passenger"])
+}
+
+resource "azuread_application" "grafana" {
+  display_name     = "grafana-belt"
+  sign_in_audience = "AzureADMyOrg"
+
+  web {
+    redirect_uris = [
+      "https://grafana.mcrn.solsys.dev/login/generic_oauth",
+    ]
+  }
+
+  app_role {
+    id                   = random_uuid.grafana_app_role_ids["belt-captain"].result
+    allowed_member_types = ["User"]
+    display_name         = "Belt Captain"
+    description          = "Grafana Admin"
+    value                = "belt.captain"
+    enabled              = true
+  }
+
+  app_role {
+    id                   = random_uuid.grafana_app_role_ids["belt-crew"].result
+    allowed_member_types = ["User"]
+    display_name         = "Belt Crew"
+    description          = "Grafana Editor"
+    value                = "belt.crew"
+    enabled              = true
+  }
+
+  app_role {
+    id                   = random_uuid.grafana_app_role_ids["belt-passenger"].result
+    allowed_member_types = ["User"]
+    display_name         = "Belt Passenger"
+    description          = "Grafana Viewer (read-only)"
+    value                = "belt.passenger"
+    enabled              = true
+  }
+}
+
+resource "azuread_service_principal" "grafana" {
+  client_id                    = azuread_application.grafana.client_id
+  app_role_assignment_required = true
+}
+
+resource "azuread_application_password" "grafana" {
+  application_id = azuread_application.grafana.id
+  display_name   = "grafana-oidc-client-secret"
+}
+
+resource "azuread_app_role_assignment" "grafana_belt" {
+  for_each = toset(["belt-captain", "belt-crew", "belt-passenger"])
+
+  app_role_id         = random_uuid.grafana_app_role_ids[each.key].result
+  principal_object_id = azuread_group.rbac[each.key].object_id
+  resource_object_id  = azuread_service_principal.grafana.object_id
+}
+
+output "grafana_client_secret" {
+  value     = azuread_application_password.grafana.value
+  sensitive = true
+}
+
+output "grafana_client_id" {
+  value = azuread_application.grafana.client_id
+}

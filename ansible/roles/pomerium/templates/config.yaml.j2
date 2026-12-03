@@ -48,6 +48,29 @@ routes:
           or:
             - claim/roles: "belt.captain"
 
+  - from: https://grafana.mcrn.solsys.dev
+    to:
+      - http://{{ hostvars['enceladus']['rke2_dmz_ingress_ip'] }}:30300
+      - http://{{ hostvars['mimas']['rke2_dmz_ingress_ip'] }}:30300
+      - http://{{ hostvars['rhea']['rke2_dmz_ingress_ip'] }}:30300
+    # Grafana checks that the Origin of a POST matches the Host it sees
+    preserve_host_header: true
+    allow_websockets: true
+    health_checks:
+      - timeout: 2s
+        interval: 10s
+        unhealthy_threshold: 3
+        healthy_threshold: 1
+        http_health_check:
+          path: /api/health
+
+    policy:
+      - allow:
+          or:
+            - claim/roles: "belt.captain"
+            - claim/roles: "belt.crew"
+            - claim/roles: "belt.passenger"
+
   - from: ssh://ceres
     to: ssh://ceres.belt.solsys.dev:22
     policy:

@@ -277,3 +277,9 @@ and needs updating to match — otherwise the docs actively mislead anyone
   place (powerline link cluster <-> tycho is the bottleneck, not the router); then reconsider the schedule and
   retention. The prepare check now runs daily at 08:15 (after the upload window closes at 08:00), so a new
   backup starts the day after the previous upload finished. Open: a skipped prepare run is silent (exit 0); a missing weekly is only visible in the buckets.
+
+- **Monitoring follow-ups (2026-12-03, ADR-0056):** (1c) ServiceMonitors + dashboards for Longhorn, ArgoCD and the backup
+  CronJobs; (2) urgent alert rules + Alertmanager e-mail receiver (secret role `alert-smtp-secret`); (3) external
+  heartbeat and a Proxmox-side node/quorum check; (4) ntfy; (5) Loki + syslog + SNMP. RKE2 control-plane metrics
+  (etcd, scheduler, controller-manager, kube-proxy) are not scraped: set `etcd-expose-metrics: true` and the
+  `*-arg: bind-address=0.0.0.0` options in the RKE2 config, restart the servers one at a time, then enable the targets.

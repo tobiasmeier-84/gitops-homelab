@@ -1,0 +1,37 @@
+# ADR-0056: Monitoring concept - kube-prometheus-stack, urgent-only e-mail alerts, Grafana behind Pomerium
+
+**Status:** Accepted - stage 1 (2026-12-03)
+
+## Context
+pallas (hosting rhea) was down for a week and nobody noticed until the Nextcloud backup did not run. A volume then
+stayed degraded for 8 days (ADR-0055). ADR-0016 had chosen kube-prometheus-stack + Loki and ADR-0028 an external
+dead-man's switch, but nothing was deployed. Requirements: one small dashboard (nodes, Nextcloud + forscher backups,
+ArgoCD apps, Longhorn), notifications ONLY for urgent cases, a node-down check that does not die with the cluster,
+syslog of the network devices as a nice-to-have.
+
+## Decision
+- Stack: kube-prometheus-stack (ADR-0016), chart pinned to 93.4.1 (a release that is two weeks old, not the newest).
+- Sizing: about 350m CPU requested for everything, memory limits, no CPU limits; Prometheus 7 days / 8 GB on a
+  single-replica volume (`longhorn-general-single-replica`), soft node affinity away from mimas. The nodes have 32 GB RAM
+  each; the scarce resource is CPU requests (60-72 % already requested).
+- Staged: 1 core stack + Grafana (this ADR), 1c Longhorn/ArgoCD/backup scrape + dashboards, 2 urgent alerts, 3 external
+  heartbeat + Proxmox-side node check + Proxmox notifications, 4 ntfy, 5 Loki + syslog (MikroTik, switches) + SNMP.
+- Notifications: e-mail first from `mission-control@solsys.dev` (own cyon mailbox, mail.cyon.ch:465), ntfy as second
+  receiver later. Subject prefix by category, set by a rule label: `[belt]` infrastructure, `[un]` admin (backups, certs,
+  ArgoCD), `[mcrn]` security. Only `severity=urgent` is mailed; everything else is dashboard-only.
+- Access: Grafana only through Pomerium (`grafana.mcrn.solsys.dev`, admin plane, like Proxmox) with native Entra OIDC:
+  new app `grafana-belt`, roles `belt.captain/crew/passenger` -> Grafana Admin/Editor/Viewer, `role_attribute_strict`.
+  A local break-glass admin exists (secret from Ansible, env `grafana_admin_password`).
+- Namespace `monitoring` is pod-security `privileged` (node-exporter needs hostNetwork/hostPID/hostPath); only this namespace.
+- RKE2 control-plane targets (etcd, scheduler, controller-manager, kube-proxy) are disabled: RKE2 binds their metrics to
+  localhost, so the default targets would be permanently down and fire false alerts. Enabling them needs an RKE2 config
+  change and a control-plane restart (BACKLOG).
+- Secrets: namespace and secrets are created by the Ansible role `monitoring-secrets` from environment variables, before
+  ArgoCD syncs the app.
+
+## Consequences
+- The monitoring runs in the cluster it watches. Node-down and a dead cluster are covered by the external parts of stage 3
+  (ADR-0028 heartbeat, Proxmox-side check), not by this stack.
+- Grafana login depends on Entra ID and Pomerium (deimos, no HA, ADR-0047); the local admin is the way in when they fail.
+- One more rollout path: Entra (tofu) -> DNS (tofu) -> HAProxy + Pomerium (Ansible) -> secrets (Ansible) -> app (git push).
+- Rollback: delete the ArgoCD app and the namespace; the CRDs may stay. Remove the Pomerium route and the HAProxy line.

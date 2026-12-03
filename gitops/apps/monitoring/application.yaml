@@ -1,0 +1,173 @@
+# Monitoring stage 1 (ADR-0056): kube-prometheus-stack = Prometheus, Alertmanager, Grafana, node-exporter,
+# kube-state-metrics. NO notifications yet (stage 2), no Loki/syslog (stage 5).
+# The namespace and the secrets (grafana-admin, grafana-oidc-credentials) are created by the Ansible role
+# monitoring-secrets BEFORE this app is synced (tag monitoring_secrets); the namespace carries
+# pod-security "privileged" because node-exporter needs hostNetwork/hostPID/hostPath.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 93.4.1    # 2026-11-18; the series moved to 94.x a week later - pinned on purpose
+    helm:
+      values: |
+        # ---- RKE2 control-plane components: no scrape in stage 1 --------------------------------
+        # RKE2 binds etcd/scheduler/controller-manager/kube-proxy metrics to localhost, so the default
+        # targets would be permanently "down" and fire false alerts. Enabling them needs an RKE2
+        # config change (restart of the control plane) - see BACKLOG.
+        kubeEtcd:
+          enabled: false
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        defaultRules:
+          rules:
+            etcd: false
+            kubeControllerManager: false
+            kubeSchedulerAlerting: false
+            kubeSchedulerRecording: false
+            kubeProxy: false
+        # Everything below is sized by ADR-0026 / ADR-0056: small requests (the nodes have ~1.1-1.6 cores of
+        # unrequested CPU), memory limits, no CPU limits (no throttling).
+        prometheusOperator:
+          resources:
+            requests: {cpu: 30m, memory: 64Mi}
+            limits: {memory: 128Mi}
+        kube-state-metrics:
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 128Mi}
+        prometheus-node-exporter:
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+        # Service monitors/rules of other namespaces (Longhorn, ArgoCD, backups) are picked up too
+        prometheus:
+          prometheusSpec:
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            probeSelectorNilUsesHelmValues: false
+            retention: 7d
+            retentionSize: 8GB
+            resources:
+              requests: {cpu: 200m, memory: 1Gi}
+              limits: {memory: 2Gi}
+            storageSpec:
+              volumeClaimTemplate:
+                spec:
+                  storageClassName: longhorn-general-single-replica   # metrics are not worth 3 replicas
+                  accessModes: ["ReadWriteOnce"]
+                  resources:
+                    requests:
+                      storage: 10Gi
+            affinity:
+              nodeAffinity:
+                preferredDuringSchedulingIgnoredDuringExecution:
+                  - weight: 100
+                    preference:
+                      matchExpressions:
+                        - key: kubernetes.io/hostname
+                          operator: NotIn
+                          values: [mimas]     # least unrequested CPU
+        # ---- Alertmanager: stage 1 sends nothing (the e-mail receiver comes in stage 2) --------------
+        alertmanager:
+          config:
+            route:
+              receiver: "null"
+              group_by: [alertname, namespace]
+            receivers:
+              - name: "null"
+          alertmanagerSpec:
+            resources:
+              requests: {cpu: 20m, memory: 64Mi}
+              limits: {memory: 128Mi}
+            storage:
+              volumeClaimTemplate:
+                spec:
+                  storageClassName: longhorn-general-single-replica
+                  accessModes: ["ReadWriteOnce"]
+                  resources:
+                    requests:
+                      storage: 1Gi
+            affinity:
+              nodeAffinity:
+                preferredDuringSchedulingIgnoredDuringExecution:
+                  - weight: 100
+                    preference:
+                      matchExpressions:
+                        - key: kubernetes.io/hostname
+                          operator: NotIn
+                          values: [mimas]
+        # ---- Grafana: reached ONLY through Pomerium (grafana.mcrn.solsys.dev -> NodePort 30300 on the
+        # three nodes' DMZ-ingress addresses), login with Entra ID (app grafana-belt, roles belt.*) ----------
+        grafana:
+          admin:
+            existingSecret: grafana-admin            # break-glass local admin, created by Ansible
+            userKey: admin-user
+            passwordKey: admin-password
+          envFromSecret: grafana-oidc-credentials    # GF_AUTH_GENERIC_OAUTH_CLIENT_ID / _CLIENT_SECRET
+          service:
+            type: NodePort
+            nodePort: 30300
+          deploymentStrategy:
+            type: Recreate                           # RWO volume
+          persistence:
+            enabled: true
+            storageClassName: longhorn-general-single-replica
+            size: 2Gi
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          sidecar:
+            resources:
+              requests: {cpu: 10m, memory: 64Mi}
+              limits: {memory: 128Mi}
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: [mimas]
+          grafana.ini:
+            server:
+              domain: grafana.mcrn.solsys.dev
+              root_url: https://grafana.mcrn.solsys.dev
+            security:
+              cookie_secure: true
+            auth:
+              disable_login_form: false              # /login?disableAutoLogin=true = break-glass admin
+            auth.generic_oauth:
+              enabled: true
+              name: Entra ID
+              auto_login: true
+              allow_sign_up: true
+              scopes: openid profile email
+              auth_url: https://login.microsoftonline.com/0b87a43d-5640-4e22-a2f2-d13394ff6191/oauth2/v2.0/authorize
+              token_url: https://login.microsoftonline.com/0b87a43d-5640-4e22-a2f2-d13394ff6191/oauth2/v2.0/token
+              use_pkce: true
+              login_attribute_path: preferred_username
+              email_attribute_path: email || preferred_username
+              name_attribute_path: name
+              role_attribute_path: "contains(roles[*], 'belt.captain') && 'Admin' || contains(roles[*], 'belt.crew') && 'Editor' || contains(roles[*], 'belt.passenger') && 'Viewer'"
+              role_attribute_strict: true            # no belt.* role = no access
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true     # the Prometheus CRDs are too large for client-side apply

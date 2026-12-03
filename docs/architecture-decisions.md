@@ -79,3 +79,4 @@ The single governing principle across every decision in this document: **if this
 | Network/Platform | QEMU guest agent | Installed and enabled on every VM, by default in the OpenTofu module and in the Ansible common role | [0053](adr/0053-qemu-guest-agent-on-all-vms.md) |
 | Platform | Per-app backup | Hard maximum age (13 days, privacy by design), dedicated prefix-scoped credentials per app, chart app-backup | [0054](adr/0054-per-app-backup-with-hard-maximum-age.md) |
 | Platform | Longhorn orphan cleanup | Orphaned replica data is deleted automatically after 1 day (was off: an orphan kept a volume degraded for 8 days), set via Ansible Settings | [0055](adr/0055-longhorn-orphan-auto-deletion.md) |
+| Observability | Monitoring concept | kube-prometheus-stack staged, urgent-only e-mail alerts (mission-control@), Grafana behind Pomerium with Entra login, control-plane scrape off on RKE2 | [0056](adr/0056-monitoring-concept.md) |

@@ -21,6 +21,7 @@ frontend https_in
     use_backend deimos_mcrn if { req.ssl_sni -i belt.mcrn.solsys.dev }
     use_backend deimos_mcrn if { req.ssl_sni -i deimos.mcrn.solsys.dev }
     use_backend deimos_mcrn if { req.ssl_sni -i behemoth.mcrn.solsys.dev }
+    use_backend deimos_mcrn if { req.ssl_sni -i grafana.mcrn.solsys.dev }
     default_backend rke2_ingress_tls
 
 backend deimos_mcrn
