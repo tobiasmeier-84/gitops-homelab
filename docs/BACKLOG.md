@@ -269,3 +269,11 @@ and needs updating to match — otherwise the docs actively mislead anyone
   unattended-upgrades does not install it). Read the release notes for config or breaking
   changes first, upgrade `deimos` alone, then test the console/shell through ZTNA (the
   `allow_websockets` routes), the Nextcloud and Proxmox logins and the policies.
+
+- **Nextcloud weekly backup (rolling rule, 2026-12-03):** with the capped upload a backup needs about three
+  nights, so the fixed Friday weekly was mostly skipped. `retention.weeklyEveryDays: 6` makes the first prepare
+  run that starts the weekly one when no complete weekly younger than 6 days exists in either chain (decided in
+  the stage-check pod, read by the orchestrator). The upload cap stays until the fibre-optic cabling is in
+  place (powerline link cluster <-> tycho is the bottleneck, not the router); then reconsider the schedule and
+  retention. The prepare check now runs daily at 08:15 (after the upload window closes at 08:00), so a new
+  backup starts the day after the previous upload finished. Open: a skipped prepare run is silent (exit 0); a missing weekly is only visible in the buckets.

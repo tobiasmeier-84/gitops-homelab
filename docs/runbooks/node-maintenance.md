@@ -20,7 +20,7 @@ touches a running VM. Keep the code in `opentofu/` in sync by hand.
   stay up for quorum.
 - Run `kubectl` through a node that is **not** the one being worked on:
   `ssh admin@<other node>.orbit.solsys.dev 'kubectl ...'`.
-- Not during backup activity: prepare Mon/Wed/Fri 06:00, upload nightly from 01:05
+- Not during backup activity: prepare daily 08:15 (runs for hours when the stage is free), upload nightly from 01:05 to 08:00
   to 08:00 (it ends within seconds when everything is already uploaded). Check
   `kubectl -n rocinante get jobs`.
 - Keep the VM down as short as possible. By default (`replica-replenishment-wait-interval`

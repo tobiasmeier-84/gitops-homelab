@@ -509,7 +509,51 @@ data:
       log "STAGE BUSY - not preparing a new backup while the previous one is still being uploaded"
       exit 3
     fi
+    # WEEKLY-BEGIN (rolling weekly rule; tested on its own, see ADR note in docs/BACKLOG.md)
+    # Pure-sh date arithmetic (UTC), no GNU date needed.
+    _wnum() { _wx=$(printf '%s' "$1" | sed 's/^0*//'); echo "${_wx:-0}"; } # 08/09 are not octal
+    wk_days_from_civil() { # y m d -> days since 1970-01-01
+      _wy=$(_wnum "$1"); _wm=$(_wnum "$2"); _wd=$(_wnum "$3")
+      if [ "$_wm" -le 2 ]; then _wy=$((_wy - 1)); fi
+      _wera=$((_wy / 400)); _wyoe=$((_wy - _wera * 400))
+      _wdoy=$(((153 * ((_wm + 9) % 12) + 2) / 5 + _wd - 1))
+      _wdoe=$((_wyoe * 365 + _wyoe / 4 - _wyoe / 100 + _wdoy))
+      echo $((_wera * 146097 + _wdoe - 719468))
+    }
+    wk_epoch_from_name() { # <app>-YYYYMMDD-HHMMSS-w -> epoch seconds (UTC), empty if not parseable
+      _wp=$(printf '%s' "$1" | sed -n 's/.*-\([0-9]\{8\}\)-\([0-9]\{6\}\)-w$/\1 \2/p')
+      [ -n "$_wp" ] || return 1
+      _wdt=${_wp% *}; _wtm=${_wp#* }
+      _wdays=$(wk_days_from_civil "$(printf '%s' "$_wdt" | cut -c1-4)" "$(printf '%s' "$_wdt" | cut -c5-6)" "$(printf '%s' "$_wdt" | cut -c7-8)")
+      echo $((_wdays * 86400 + $(_wnum "$(printf '%s' "$_wtm" | cut -c1-2)") * 3600 + $(_wnum "$(printf '%s' "$_wtm" | cut -c3-4)") * 60 + $(_wnum "$(printf '%s' "$_wtm" | cut -c5-6)")))
+    }
+    # Sets WEEKLY_DUE=yes|no and WEEKLY_REASON. Due when no COMPLETE weekly backup (name ends in -w)
+    # younger than WEEKLY_EVERY_DAYS days exists in either chain. If neither chain can be listed it
+    # counts as due (an extra weekly only costs a retention slot, a missing one costs a restore point).
+    weekly_due() {
+      WEEKLY_DUE=no; WEEKLY_REASON="rolling weekly rule is off"
+      case "${WEEKLY_EVERY_DAYS:-0}" in ''|0|*[!0-9]*) return 0 ;; esac
+      _wnow=$(date -u +%s); _wlimit=$((WEEKLY_EVERY_DAYS * 86400)); _wfresh=""; _wlisted=no; _wnewest=""
+      for _wc in A B; do
+        _wl=$(chain_list_names "$_wc" "^${APP_NAME}-[0-9]{8}-[0-9]{6}-w$") || { log "weekly check: chain $_wc could not be listed"; continue; }
+        _wlisted=yes
+        for _wn in $_wl; do                      # newest first
+          chain_is_complete "$_wc" "$_wn" || continue
+          _we=$(wk_epoch_from_name "$_wn") || continue
+          if [ -z "$_wnewest" ] || [ "$_we" -gt "$_wnewest" ]; then _wnewest="$_we"; fi
+          if [ $((_wnow - _we)) -lt "$_wlimit" ]; then _wfresh="$_wn"; fi
+          break
+        done
+      done
+      if [ "$_wlisted" = no ]; then WEEKLY_DUE=yes; WEEKLY_REASON="no chain could be listed, counting the weekly as due"
+      elif [ -n "$_wfresh" ]; then WEEKLY_DUE=no; WEEKLY_REASON="complete weekly $_wfresh is younger than ${WEEKLY_EVERY_DAYS} days"
+      elif [ -n "$_wnewest" ]; then WEEKLY_DUE=yes; WEEKLY_REASON="newest complete weekly is $(((_wnow - _wnewest) / 86400)) days old (limit ${WEEKLY_EVERY_DAYS})"
+      else WEEKLY_DUE=yes; WEEKLY_REASON="no complete weekly backup exists"; fi
+    }
+    # WEEKLY-END
     log "STAGE FREE"
+    weekly_due
+    log "WEEKLY_DUE=${WEEKLY_DUE} (${WEEKLY_REASON})"
   upload-stage.sh: |
     #!/bin/sh
     # Runs inside the upload window (CronJob). Uploads everything that is staged, chunk by chunk,

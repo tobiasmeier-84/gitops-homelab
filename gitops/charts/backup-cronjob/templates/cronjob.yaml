@@ -56,6 +56,8 @@ spec:
                   value: "{{ .Values.uploadEnabled }}"
                 - name: WEEKLY_DAY
                   value: "{{ .Values.retention.weeklyDay }}"
+                - name: WEEKLY_EVERY_DAYS
+                  value: "{{ .Values.retention.weeklyEveryDays | default 0 }}"
               envFrom:
                 - secretRef:
                     name: backup-chain-credentials
@@ -200,6 +202,8 @@ spec:
                             value: "$UPLOAD_ENABLED"
                           - name: BACKUP_CLASS
                             value: "$BACKUP_CLASS"
+                          - name: WEEKLY_EVERY_DAYS
+                            value: "$WEEKLY_EVERY_DAYS"
                         command: ["/bin/sh", "/scripts/stagecheck.sh"]
                         volumeMounts:
                           - name: stage
@@ -433,6 +437,12 @@ spec:
                   create_stagecheck_pod
                   if wait_pod "$STAGECHECK_POD" 900; then
                     log "Staging volume is free"
+                    # Rolling weekly rule: the stage-check pod decided (it can read the buckets).
+                    WEEKLY_LINE=$(kubectl logs "$STAGECHECK_POD" -n "$NAMESPACE" 2>/dev/null | grep "WEEKLY_DUE=" | tail -1 || true)
+                    if [ -n "$WEEKLY_LINE" ]; then log "Weekly check: ${WEEKLY_LINE#*WEEKLY_DUE=}"; fi
+                    case "$WEEKLY_LINE" in
+                      *"WEEKLY_DUE=yes"*) BACKUP_CLASS="weekly"; export BACKUP_CLASS; log "Backup class of this run is now: $BACKUP_CLASS" ;;
+                    esac
                     capture_and_delete_pods "$STAGECHECK_POD"
                   else
                     SC_EXIT=$(kubectl get pod "$STAGECHECK_POD" -n "$NAMESPACE" -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}' 2>/dev/null || echo "")

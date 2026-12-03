@@ -28,6 +28,12 @@ retention:
   daily: 1
   weekly: 2
   weeklyDay: 6
+  # Rolling weekly rule (0 = off): the first prepare run that actually starts is the weekly one when no
+  # complete weekly backup younger than this many days exists in either chain. Needed when the upload
+  # is slow: a backup then takes several nights, the run on weeklyDay is often skipped and no weekly
+  # would exist that week. 6 = at least one weekly per week. Can be used together with weeklyDay
+  # (set that to 0 to use the rolling rule alone).
+  weeklyEveryDays: 0
 
 # Stage 2 "upload": uploads whatever is staged, resumable. Sunday 00:01 by default;
 # it stops cleanly after uploadWindowMinutes (479 = until 08:00) and resumes at the next start.
