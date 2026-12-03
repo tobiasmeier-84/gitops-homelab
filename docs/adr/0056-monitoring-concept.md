@@ -51,3 +51,7 @@ All first-stage pods and volumes had landed on rhea, the node that failed last w
   (default `do-nothing`): pods of a down node are deleted so their volumes are released. It is cluster-wide, so
   other Deployments on RWO volumes (Nextcloud) fail over the same way. Never decided before; the pallas outage showed the gap.
 - Risk: with a flapping node, pods are deleted and rescheduled. Accepted: the volumes keep 3 replicas.
+
+## Addendum: Stage 1c (scrape targets and overview dashboard)
+
+A separate Application `monitoring-config` (gitops/manifests/monitoring) holds PodMonitors for Longhorn managers (port `manager`) and all ArgoCD components (port `metrics`) plus the provisioned dashboard "Homelab overview". PodMonitors are used so no chart value (metrics.enabled) or Service is needed. Backup tiles show Job results only; real data freshness and alerting follow in stage 2.
