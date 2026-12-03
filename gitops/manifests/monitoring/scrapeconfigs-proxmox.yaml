@@ -1,0 +1,70 @@
+# ScrapeConfigs need the label release=monitoring (the stack only selects its own by default).
+# 1. node-exporter on the three Proxmox hosts (management IPs, port 9100)
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: proxmox-node-exporter
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  jobName: proxmox-node-exporter
+  scrapeInterval: 60s
+  staticConfigs:
+    - targets: ["10.10.10.11:9100"]
+      labels: {pve_host: ceres}
+    - targets: ["10.10.10.12:9100"]
+      labels: {pve_host: eros}
+    - targets: ["10.10.10.13:9100"]
+      labels: {pve_host: pallas}
+---
+# 2. pve-exporter, per-node metrics (every node must be scraped individually)
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: pve-nodes
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  jobName: pve-nodes
+  scrapeInterval: 60s
+  scrapeTimeout: 30s
+  metricsPath: /pve
+  params:
+    module: [default]
+    cluster: ["0"]
+    node: ["1"]
+  staticConfigs:
+    - targets: ["10.10.10.11"]
+      labels: {pve_host: ceres}
+    - targets: ["10.10.10.12"]
+      labels: {pve_host: eros}
+    - targets: ["10.10.10.13"]
+      labels: {pve_host: pallas}
+  relabelings:
+    - {sourceLabels: [__address__], targetLabel: __param_target}
+    - {sourceLabels: [__param_target], targetLabel: instance}
+    - {targetLabel: __address__, replacement: "pve-exporter.monitoring.svc:9221"}
+---
+# 3. pve-exporter, cluster metrics (guests, storage, quorum) - one node is enough
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: pve-cluster
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  jobName: pve-cluster
+  scrapeInterval: 60s
+  scrapeTimeout: 30s
+  metricsPath: /pve
+  params:
+    module: [default]
+    cluster: ["1"]
+    node: ["0"]
+  staticConfigs:
+    - targets: ["10.10.10.11"]
+      labels: {pve_host: ceres}
+  relabelings:
+    - {sourceLabels: [__address__], targetLabel: __param_target}
+    - {sourceLabels: [__param_target], targetLabel: instance}
+    - {targetLabel: __address__, replacement: "pve-exporter.monitoring.svc:9221"}

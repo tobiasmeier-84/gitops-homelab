@@ -1,0 +1,39 @@
+---
+# Proxmox hosts (group belt, user root): node-exporter bound to the management IP only, plus the read-only
+# Proxmox user the pve-exporter logs in with. The API TOKEN of that user is created once by hand and goes straight
+# into SOPS (ansible/secrets/pve-exporter.enc.yaml) - see docs/adr/0056-monitoring-concept.md.
+- name: Install node-exporter
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Bind node-exporter to the management address only
+  ansible.builtin.lineinfile:
+    path: /etc/default/prometheus-node-exporter
+    regexp: '^ARGS='
+    line: 'ARGS="--web.listen-address={{ ansible_host }}:9100"'
+  notify: restart node-exporter
+
+- name: Enable and start node-exporter
+  ansible.builtin.systemd:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
+
+- name: List Proxmox users (cluster-wide, once)
+  ansible.builtin.command: pveum user list --output-format json
+  register: pve_users
+  changed_when: false
+  run_once: true
+
+- name: Create the read-only monitoring user (cluster-wide, once)
+  ansible.builtin.command: pveum user add prometheus@pve --comment "read-only metrics (gitops-homelab monitoring)"
+  when: "'prometheus@pve' not in pve_users.stdout"
+  run_once: true
+
+- name: Grant PVEAuditor (read-only) on / to the monitoring user (cluster-wide, once)
+  ansible.builtin.command: pveum acl modify / --users prometheus@pve --roles PVEAuditor
+  changed_when: false
+  run_once: true

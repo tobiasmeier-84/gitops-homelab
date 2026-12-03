@@ -120,3 +120,9 @@
   tags: [monitoring_secrets]
   roles:
     - monitoring-secrets
+
+- name: Monitoring on the Proxmox hosts (node-exporter, read-only monitoring user)
+  hosts: belt
+  tags: [proxmox_monitoring]
+  roles:
+    - proxmox-monitoring

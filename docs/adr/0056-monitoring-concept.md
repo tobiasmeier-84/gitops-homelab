@@ -64,3 +64,9 @@ RKE2's default NetworkPolicy in kube-system allows only port 53 to CoreDNS; the 
 - The SMTP password lives in `ansible/secrets/alertmanager-smtp.enc.yaml` (SOPS), becomes the Secret `alertmanager-smtp` (Ansible, tag monitoring_secrets) and is read by Alertmanager as a file.
 - Backups are monitored by tag: CronJobs carry `homelab.solsys.dev/backup: daily|weekly` (chart value `backupTier`, default daily); generic rules cover every labelled CronJob (last run failed, stale > 36 h / 8 days). `rocinante-upload` is deliberately NOT labelled: its job spans several nights for a big backup, so a generic age rule would raise false alarms. It needs its own rule.
 - The rules prove that a JOB succeeded, not that the data is fresh. A real freshness metric is on the BACKLOG.
+
+## Addendum: Proxmox hosts
+- node-exporter (Debian package) on ceres/eros/pallas via Ansible role `proxmox-monitoring`, bound to the management IP only (the Proxmox firewall is disabled; filtering is a network-level job, see BACKLOG).
+- Read-only Proxmox user `prometheus@pve` (role PVEAuditor on /) is created by the same role. Its API token is created ONCE by hand and goes straight into `ansible/secrets/pve-exporter.enc.yaml` (SOPS) without being displayed; Ansible turns it into the Secret `pve-exporter-credentials`.
+- `prometheus-pve-exporter` runs as a pod in the monitoring namespace (read-only API). Per-node metrics are scraped from all three nodes, cluster metrics from one.
+- Urgent alerts (prefix [un]): host down, node offline, quorum lost, storage over 85%; guests tagged `critical` in Proxmox alert when stopped (tag-based).

@@ -79,3 +79,28 @@
         password: "{{ lookup('env', 'alertmanager_smtp_password') | trim }}"
   when: inventory_hostname == groups['rke2_nodes'][0]
   no_log: true
+
+- name: Fail loudly if the pve-exporter token is not set
+  fail:
+    msg: "pve_exporter_token_name / pve_exporter_token_value not set - did you run 'source ~/homelab-env.sh' (ansible/secrets/pve-exporter.enc.yaml)?"
+  when: >
+    inventory_hostname == groups['rke2_nodes'][0] and
+    (lookup('env', 'pve_exporter_token_name') == "" or lookup('env', 'pve_exporter_token_value') == "")
+
+- name: Create the pve-exporter credentials secret (Proxmox read-only API token)
+  kubernetes.core.k8s:
+    kubeconfig: /etc/rancher/rke2/rke2.yaml
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: pve-exporter-credentials
+        namespace: monitoring
+      type: Opaque
+      stringData:
+        PVE_USER: "prometheus@pve"
+        PVE_TOKEN_NAME: "{{ lookup('env', 'pve_exporter_token_name') | trim }}"
+        PVE_TOKEN_VALUE: "{{ lookup('env', 'pve_exporter_token_value') | trim }}"
+        PVE_VERIFY_SSL: "false"
+  when: inventory_hostname == groups['rke2_nodes'][0]
+  no_log: true

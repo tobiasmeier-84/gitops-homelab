@@ -289,3 +289,8 @@ and needs updating to match — otherwise the docs actively mislead anyone
 - Real backup freshness metric (newest complete archive per chain from the worker), replacing "job succeeded".
 - Certificates issued by certbot on deimos (Pomerium wildcard-style names) are not covered by the cert-manager rule: add a TLS probe (blackbox) in stage 3.
 - Proxmox hosts via node-exporter + pve-exporter (task #23); network devices + weather map (task #24).
+
+## Proxmox follow-ups
+- Proxmox firewall is disabled (node-exporter 9100 is only reachable because it is bound to the management IP); restrict 9100/8006 to the RKE2 nodes at network level (MikroTik) or enable pve-firewall carefully (lock-out risk).
+- Tag the infrastructure VMs (triton, nereid, proteus, titania, oberon, deimos, RKE2 nodes) `critical` in Proxmox so ProxmoxCriticalGuestStopped covers them.
+- The RV320 e-mail ping is the only external check until stage 3 (heartbeat); when it is switched off there is no outside view of a total outage.

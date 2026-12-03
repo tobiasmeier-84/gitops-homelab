@@ -79,3 +79,41 @@ spec:
           annotations:
             summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in under 14 days"
             description: "cert-manager should renew at 30 days; renewal is evidently failing."
+    - name: urgent-proxmox
+      rules:
+        - alert: ProxmoxHostDown
+          expr: up{job="proxmox-node-exporter"} == 0
+          for: 5m
+          labels: {severity: urgent, domain: un}
+          annotations:
+            summary: "Proxmox host {{ $labels.pve_host }} does not answer"
+            description: "node-exporter on {{ $labels.pve_host }} ({{ $labels.instance }}) has been unreachable for 5 minutes."
+        - alert: ProxmoxNodeOffline
+          expr: pve_up{id=~"node/.*"} == 0
+          for: 5m
+          labels: {severity: urgent, domain: un}
+          annotations:
+            summary: "Proxmox node {{ $labels.id }} is offline in the cluster"
+            description: "The Proxmox cluster reports {{ $labels.id }} as offline."
+        - alert: ProxmoxQuorumLost
+          expr: sum(pve_up{id=~"node/.*"}) < 2
+          for: 2m
+          labels: {severity: urgent, domain: un}
+          annotations:
+            summary: "Proxmox cluster has lost quorum (fewer than 2 of 3 nodes online)"
+            description: "Fewer than two Proxmox nodes are online; VMs cannot be started or migrated."
+        - alert: ProxmoxStorageFull
+          expr: pve_disk_usage_bytes{id=~"storage/.*"} / (pve_disk_size_bytes{id=~"storage/.*"} > 0) > 0.85
+          for: 30m
+          labels: {severity: urgent, domain: un}
+          annotations:
+            summary: "Proxmox storage {{ $labels.id }} is over 85% full"
+            description: "Storage {{ $labels.id }} has been over 85% used for 30 minutes."
+        # Tag-based: tag a VM/CT `critical` in Proxmox and it is covered, no rule edit needed.
+        - alert: ProxmoxCriticalGuestStopped
+          expr: pve_up{id=~"qemu/.*|lxc/.*"} == 0 and on (id) pve_guest_info{tags=~"(.*;)?critical(;.*)?"}
+          for: 5m
+          labels: {severity: urgent, domain: belt}
+          annotations:
+            summary: "Critical guest {{ $labels.id }} is stopped"
+            description: "A guest tagged `critical` in Proxmox is not running."
