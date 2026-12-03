@@ -107,3 +107,22 @@
     definition: "{{ lookup('template', 'longhorn-storageclasses.yaml.j2') }}"
     state: present
   when: inventory_hostname == groups['rke2_nodes'][0]
+
+
+# ---- Orphaned replica data: delete automatically after one day (ADR-0055) ----
+
+- name: Set Longhorn to delete orphaned replica data automatically (ADR-0055)
+  kubernetes.core.k8s:
+    kubeconfig: /etc/rancher/rke2/rke2.yaml
+    definition: "{{ lookup('template', 'longhorn-orphan-auto-deletion-setting.yaml.j2') }}"
+    state: present
+  when: inventory_hostname == groups['rke2_nodes'][0]
+  tags: [longhorn_orphan]
+
+- name: Set the grace period before an orphan is deleted (86400 s = 1 day, ADR-0055)
+  kubernetes.core.k8s:
+    kubeconfig: /etc/rancher/rke2/rke2.yaml
+    definition: "{{ lookup('template', 'longhorn-orphan-auto-deletion-grace-period-setting.yaml.j2') }}"
+    state: present
+  when: inventory_hostname == groups['rke2_nodes'][0]
+  tags: [longhorn_orphan]
