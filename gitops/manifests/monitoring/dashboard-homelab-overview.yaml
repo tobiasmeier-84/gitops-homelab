@@ -429,7 +429,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * on (instance) group_left (nodename) node_uname_info",
+              "expr": "(1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[5m]))) * on (instance) group_left (nodename) node_uname_info{job=\"node-exporter\"}",
               "legendFormat": "{{nodename}}",
               "refId": "A",
               "datasource": {
@@ -476,7 +476,7 @@ data:
           },
           "targets": [
             {
-              "expr": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * on (instance) group_left (nodename) node_uname_info",
+              "expr": "(1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on (instance) group_left (nodename) node_uname_info{job=\"node-exporter\"}",
               "legendFormat": "{{nodename}}",
               "refId": "A",
               "datasource": {
@@ -1530,5 +1530,18 @@ data:
       },
       "annotations": {
         "list": []
-      }
+      },
+      "links": [
+        {
+          "type": "dashboards",
+          "tags": [
+            "homelab"
+          ],
+          "asDropdown": false,
+          "includeVars": false,
+          "keepTime": true,
+          "title": "Homelab",
+          "icon": "external link"
+        }
+      ]
     }

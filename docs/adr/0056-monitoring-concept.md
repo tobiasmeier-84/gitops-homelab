@@ -70,3 +70,6 @@ RKE2's default NetworkPolicy in kube-system allows only port 53 to CoreDNS; the 
 - Read-only Proxmox user `prometheus@pve` (role PVEAuditor on /) is created by the same role. Its API token is created ONCE by hand and goes straight into `ansible/secrets/pve-exporter.enc.yaml` (SOPS) without being displayed; Ansible turns it into the Secret `pve-exporter-credentials`.
 - `prometheus-pve-exporter` runs as a pod in the monitoring namespace (read-only API). Per-node metrics are scraped from all three nodes, cluster metrics from one.
 - Urgent alerts (prefix [un]): host down, node offline, quorum lost, storage over 85%; guests tagged `critical` in Proxmox alert when stopped (tag-based).
+
+## Addendum: Detail dashboards
+Besides "Homelab overview" there are four detail dashboards (ConfigMaps in gitops/manifests/monitoring, picked up by the Grafana sidecar): Proxmox and VMs, Kubernetes cluster (including "does everything fit if the biggest node fails"), ArgoCD and backups (tag-based), Longhorn storage. All are tagged `homelab`, so each shows a link bar to the others. Built from metrics verified on the running Prometheus; extras planned: HAProxy, PostgreSQL (CloudNativePG), CoreDNS, network.
