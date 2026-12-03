@@ -41,9 +41,9 @@ spec:
     - targets: ["10.10.10.13"]
       labels: {pve_host: pallas}
   relabelings:
-    - {sourceLabels: [__address__], targetLabel: __param_target}
-    - {sourceLabels: [__param_target], targetLabel: instance}
-    - {targetLabel: __address__, replacement: "pve-exporter.monitoring.svc:9221"}
+    - {action: replace, sourceLabels: [__address__], targetLabel: __param_target}
+    - {action: replace, sourceLabels: [__param_target], targetLabel: instance}
+    - {action: replace, targetLabel: __address__, replacement: "pve-exporter.monitoring.svc:9221"}
 ---
 # 3. pve-exporter, cluster metrics (guests, storage, quorum) - one node is enough
 apiVersion: monitoring.coreos.com/v1alpha1
@@ -65,6 +65,6 @@ spec:
     - targets: ["10.10.10.11"]
       labels: {pve_host: ceres}
   relabelings:
-    - {sourceLabels: [__address__], targetLabel: __param_target}
-    - {sourceLabels: [__param_target], targetLabel: instance}
-    - {targetLabel: __address__, replacement: "pve-exporter.monitoring.svc:9221"}
+    - {action: replace, sourceLabels: [__address__], targetLabel: __param_target}
+    - {action: replace, sourceLabels: [__param_target], targetLabel: instance}
+    - {action: replace, targetLabel: __address__, replacement: "pve-exporter.monitoring.svc:9221"}
