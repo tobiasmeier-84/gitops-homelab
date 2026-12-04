@@ -100,3 +100,25 @@ spec:
     - {action: replace, sourceLabels: [__address__], targetLabel: __param_target}
     - {action: replace, sourceLabels: [__param_target], targetLabel: instance}
     - {action: replace, targetLabel: __address__, replacement: "snmp-exporter.monitoring.svc:9116"}
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: snmp-rv320
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  jobName: snmp-rv320
+  scrapeInterval: 120s
+  scrapeTimeout: 30s
+  metricsPath: /snmp
+  params:
+    module: [if_mib]
+    auth: [rv320]
+  staticConfigs:
+    - targets: ["10.10.10.1"]
+      labels: {device: tycho, role: gateway}
+  relabelings:
+    - {action: replace, sourceLabels: [__address__], targetLabel: __param_target}
+    - {action: replace, sourceLabels: [__param_target], targetLabel: instance}
+    - {action: replace, targetLabel: __address__, replacement: "snmp-exporter.monitoring.svc:9116"}

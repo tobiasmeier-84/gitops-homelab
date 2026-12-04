@@ -301,3 +301,4 @@ and needs updating to match — otherwise the docs actively mislead anyone
 - Third-party device monitoring through syslog (Loki + Alloy, TLS where the device supports it): stage 5.
 - At the MikroTik cutover: new SNMPv3 profile for RouterOS, swap device names, move the ICMP rule into opentofu/medina.
 - RV320 SNMP removed (web UI overload); retry only if the router stays. Switches SNMPv3 still failing with `wrong digest` (auth password mismatch), debug with snmpget from a MGMT host.
+- RV320 SNMPv3 uses one secret for auth and privacy (see ADR-0056); unused `priv_password` in snmp-rv320.enc.yaml can be removed. RV320 may only expose 32-bit counters: check the dashboard queries (ifHC*) against it.

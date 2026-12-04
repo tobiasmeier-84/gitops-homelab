@@ -110,7 +110,8 @@
     msg: "snmp_rv320_* / snmp_switches_* not set - did you run 'source ~/homelab-env.sh' (ansible/secrets/snmp-rv320.enc.yaml, snmp-switches.enc.yaml)?"
   when: >
     inventory_hostname == groups['rke2_nodes'][0] and
-    (lookup('env', 'snmp_switches_username') == "" or
+    (lookup('env', 'snmp_rv320_username') == "" or lookup('env', 'snmp_rv320_auth_password') == "" or
+     lookup('env', 'snmp_switches_username') == "" or
      lookup('env', 'snmp_switches_auth_password') == "" or lookup('env', 'snmp_switches_priv_password') == "")
 
 # one auth profile per device class; rendered with to_nice_yaml so special characters in passwords stay safe
@@ -129,6 +130,15 @@
   vars:
     snmp_auths:
       auths:
+        rv320:
+          version: 3
+          security_level: authPriv
+          username: "{{ lookup('env', 'snmp_rv320_username') | trim | string }}"
+          password: "{{ lookup('env', 'snmp_rv320_auth_password') | trim | string }}"
+          auth_protocol: SHA
+          priv_protocol: AES
+          # the RV320 only accepts the AES key equal to the auth password (verified with snmpget), snmp-rv320.enc.yaml priv_password is unused
+          priv_password: "{{ lookup('env', 'snmp_rv320_auth_password') | trim | string }}"
         switches:
           version: 3
           security_level: authPriv
