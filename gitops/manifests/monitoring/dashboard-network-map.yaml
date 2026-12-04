@@ -1,0 +1,950 @@
+# Picked up by the Grafana sidecar (label grafana_dashboard). Generated layout, edit in git.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-network-map
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  network-map.json: |
+    {
+      "uid": "homelab-network-map",
+      "title": "Network map",
+      "tags": [
+        "homelab"
+      ],
+      "schemaVersion": 39,
+      "version": 1,
+      "editable": true,
+      "refresh": "1m",
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "type": "canvas",
+          "title": "Network map",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "Boxes: green = up (ping for internet, router and switches, node-exporter for the Proxmox nodes). The internet line is the router WAN port (eth1, 1 Gbit) of the RV320. Lines: busiest member link of the connection (in or out, whichever is higher) as share of its speed. green < 30 %, yellow < 60 %, orange < 85 %, red above. medina-<node> groups the three 1G ports (egress, DMZ, management) and the 10G cluster port.",
+          "targets": [
+            {
+              "expr": "max(probe_success{job=\"probe-icmp-internet\"})",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "up_internet",
+              "instant": true
+            },
+            {
+              "expr": "probe_success{job=\"probe-icmp-mgmt\",device=\"tycho\"}",
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "up_tycho",
+              "instant": true
+            },
+            {
+              "expr": "probe_success{job=\"probe-icmp-mgmt\",device=\"medina\"}",
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "up_medina",
+              "instant": true
+            },
+            {
+              "expr": "probe_success{job=\"probe-icmp-mgmt\",device=\"anderson\"}",
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "up_anderson",
+              "instant": true
+            },
+            {
+              "expr": "max(up{job=\"proxmox-node-exporter\",instance=~\"10.10.10.11(:.*)?\"})",
+              "refId": "E",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "up_ceres",
+              "instant": true
+            },
+            {
+              "expr": "max(up{job=\"proxmox-node-exporter\",instance=~\"10.10.10.12(:.*)?\"})",
+              "refId": "F",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "up_eros",
+              "instant": true
+            },
+            {
+              "expr": "max(up{job=\"proxmox-node-exporter\",instance=~\"10.10.10.13(:.*)?\"})",
+              "refId": "G",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "up_pallas",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"tycho\",ifName=~\"eth1\"}[5m]) * 8 / (ifHighSpeed{device=\"tycho\",ifName=~\"eth1\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"tycho\",ifName=~\"eth1\"}[5m]) * 8 / (ifHighSpeed{device=\"tycho\",ifName=~\"eth1\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "H",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "link_internet_tycho",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/1\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/1\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/1\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/1\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "I",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "link_tycho_medina",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"Ten-GigabitEthernet1/0/25\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"Ten-GigabitEthernet1/0/25\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"Ten-GigabitEthernet1/0/25\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"Ten-GigabitEthernet1/0/25\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "J",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "link_medina_anderson",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(6|7|8)|Ten-GigabitEthernet1/0/26\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(6|7|8)|Ten-GigabitEthernet1/0/26\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(6|7|8)|Ten-GigabitEthernet1/0/26\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(6|7|8)|Ten-GigabitEthernet1/0/26\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "K",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "link_medina_ceres",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(14|15|16)|Ten-GigabitEthernet1/0/27\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(14|15|16)|Ten-GigabitEthernet1/0/27\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(14|15|16)|Ten-GigabitEthernet1/0/27\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(14|15|16)|Ten-GigabitEthernet1/0/27\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "L",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "link_medina_eros",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(22|23|24)|Ten-GigabitEthernet1/0/28\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(22|23|24)|Ten-GigabitEthernet1/0/28\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(22|23|24)|Ten-GigabitEthernet1/0/28\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(22|23|24)|Ten-GigabitEthernet1/0/28\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "M",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "link_medina_pallas",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/26\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/26\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/26\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/26\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "N",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "link_anderson_ceres",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/27\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/27\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/27\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/27\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "O",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "link_anderson_eros",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/28\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/28\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/28\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/28\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "P",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "link_anderson_pallas",
+              "instant": true
+            }
+          ],
+          "transformations": [
+            {
+              "id": "joinByField",
+              "options": {
+                "byField": "Time",
+                "mode": "outer"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "decimals": 0,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.3
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.6
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.85
+                  }
+                ]
+              },
+              "noValue": "0"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^up_.*"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "red",
+                          "value": null
+                        },
+                        {
+                          "color": "green",
+                          "value": 1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "unit",
+                    "value": "none"
+                  },
+                  {
+                    "id": "noValue",
+                    "value": "0"
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "inlineEditing": false,
+            "showAdvancedTypes": true,
+            "panZoom": false,
+            "infinitePan": false,
+            "root": {
+              "type": "frame",
+              "name": "Element 1",
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "top": 0,
+                "left": 0,
+                "width": 100,
+                "height": 100
+              },
+              "elements": [
+                {
+                  "type": "cloud",
+                  "name": "internet",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "Internet"
+                    },
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 15
+                  },
+                  "background": {
+                    "color": {
+                      "field": "up_internet",
+                      "fixed": "#4b5563"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "width": 1
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "top": 10,
+                    "left": 270,
+                    "width": 170,
+                    "height": 56
+                  },
+                  "connections": [
+                    {
+                      "source": {
+                        "x": 0,
+                        "y": 1
+                      },
+                      "target": {
+                        "x": 0,
+                        "y": -1
+                      },
+                      "targetName": "tycho",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_internet_tycho",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 4,
+                        "min": 1,
+                        "max": 10
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "name": "tycho",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "tycho (router)"
+                    },
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 15
+                  },
+                  "background": {
+                    "color": {
+                      "field": "up_tycho",
+                      "fixed": "#4b5563"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "width": 1
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "top": 130,
+                    "left": 270,
+                    "width": 170,
+                    "height": 56
+                  },
+                  "connections": [
+                    {
+                      "source": {
+                        "x": 0,
+                        "y": 1
+                      },
+                      "target": {
+                        "x": 0,
+                        "y": -1
+                      },
+                      "targetName": "medina",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_tycho_medina",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 4,
+                        "min": 1,
+                        "max": 10
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "name": "medina",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "medina (switch)"
+                    },
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 15
+                  },
+                  "background": {
+                    "color": {
+                      "field": "up_medina",
+                      "fixed": "#4b5563"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "width": 1
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "top": 270,
+                    "left": 270,
+                    "width": 170,
+                    "height": 56
+                  },
+                  "connections": [
+                    {
+                      "source": {
+                        "x": 1,
+                        "y": 0
+                      },
+                      "target": {
+                        "x": -1,
+                        "y": 0
+                      },
+                      "targetName": "anderson",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_medina_anderson",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 4,
+                        "min": 1,
+                        "max": 10
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": -0.6,
+                        "y": 1
+                      },
+                      "target": {
+                        "x": -0.3,
+                        "y": -1
+                      },
+                      "targetName": "ceres",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_medina_ceres",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 4,
+                        "min": 1,
+                        "max": 10
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": 0,
+                        "y": 1
+                      },
+                      "target": {
+                        "x": -0.3,
+                        "y": -1
+                      },
+                      "targetName": "eros",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_medina_eros",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 4,
+                        "min": 1,
+                        "max": 10
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": 0.6,
+                        "y": 1
+                      },
+                      "target": {
+                        "x": -0.3,
+                        "y": -1
+                      },
+                      "targetName": "pallas",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_medina_pallas",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 4,
+                        "min": 1,
+                        "max": 10
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "name": "anderson",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "anderson (switch)"
+                    },
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 15
+                  },
+                  "background": {
+                    "color": {
+                      "field": "up_anderson",
+                      "fixed": "#4b5563"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "width": 1
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "top": 270,
+                    "left": 690,
+                    "width": 170,
+                    "height": 56
+                  },
+                  "connections": [
+                    {
+                      "source": {
+                        "x": -0.6,
+                        "y": 1
+                      },
+                      "target": {
+                        "x": 0.3,
+                        "y": -1
+                      },
+                      "targetName": "ceres",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_anderson_ceres",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 4,
+                        "min": 1,
+                        "max": 10
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": 0,
+                        "y": 1
+                      },
+                      "target": {
+                        "x": 0.3,
+                        "y": -1
+                      },
+                      "targetName": "eros",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_anderson_eros",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 4,
+                        "min": 1,
+                        "max": 10
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": 0.6,
+                        "y": 1
+                      },
+                      "target": {
+                        "x": 0.3,
+                        "y": -1
+                      },
+                      "targetName": "pallas",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_anderson_pallas",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 4,
+                        "min": 1,
+                        "max": 10
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "name": "ceres",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "ceres (Proxmox)"
+                    },
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 15
+                  },
+                  "background": {
+                    "color": {
+                      "field": "up_ceres",
+                      "fixed": "#4b5563"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "width": 1
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "top": 460,
+                    "left": 60,
+                    "width": 170,
+                    "height": 56
+                  },
+                  "connections": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "eros",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "eros (Proxmox)"
+                    },
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 15
+                  },
+                  "background": {
+                    "color": {
+                      "field": "up_eros",
+                      "fixed": "#4b5563"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "width": 1
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "top": 460,
+                    "left": 480,
+                    "width": 170,
+                    "height": 56
+                  },
+                  "connections": []
+                },
+                {
+                  "type": "rectangle",
+                  "name": "pallas",
+                  "config": {
+                    "text": {
+                      "mode": "fixed",
+                      "fixed": "pallas (Proxmox)"
+                    },
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "align": "center",
+                    "valign": "middle",
+                    "size": 15
+                  },
+                  "background": {
+                    "color": {
+                      "field": "up_pallas",
+                      "fixed": "#4b5563"
+                    }
+                  },
+                  "border": {
+                    "color": {
+                      "fixed": "#ffffff"
+                    },
+                    "width": 1
+                  },
+                  "constraint": {
+                    "horizontal": "left",
+                    "vertical": "top"
+                  },
+                  "placement": {
+                    "top": 460,
+                    "left": 900,
+                    "width": 170,
+                    "height": 56
+                  },
+                  "connections": []
+                }
+              ]
+            }
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 17
+          },
+          "id": 1
+        },
+        {
+          "type": "bargauge",
+          "title": "Link utilization (busiest member port, in or out)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "targets": [
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"tycho\",ifName=~\"eth1\"}[5m]) * 8 / (ifHighSpeed{device=\"tycho\",ifName=~\"eth1\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"tycho\",ifName=~\"eth1\"}[5m]) * 8 / (ifHighSpeed{device=\"tycho\",ifName=~\"eth1\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "internet - tycho (WAN, 1 Gbit)",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/1\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/1\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/1\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/1\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "tycho - medina (uplink)",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"Ten-GigabitEthernet1/0/25\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"Ten-GigabitEthernet1/0/25\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"Ten-GigabitEthernet1/0/25\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"Ten-GigabitEthernet1/0/25\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "medina - anderson (10G)",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(6|7|8)|Ten-GigabitEthernet1/0/26\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(6|7|8)|Ten-GigabitEthernet1/0/26\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(6|7|8)|Ten-GigabitEthernet1/0/26\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(6|7|8)|Ten-GigabitEthernet1/0/26\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "medina - ceres",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(14|15|16)|Ten-GigabitEthernet1/0/27\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(14|15|16)|Ten-GigabitEthernet1/0/27\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(14|15|16)|Ten-GigabitEthernet1/0/27\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(14|15|16)|Ten-GigabitEthernet1/0/27\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "E",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "medina - eros",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(22|23|24)|Ten-GigabitEthernet1/0/28\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(22|23|24)|Ten-GigabitEthernet1/0/28\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"medina\",ifName=~\"GigabitEthernet1/0/(22|23|24)|Ten-GigabitEthernet1/0/28\"}[5m]) * 8 / (ifHighSpeed{device=\"medina\",ifName=~\"GigabitEthernet1/0/(22|23|24)|Ten-GigabitEthernet1/0/28\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "F",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "medina - pallas",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/26\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/26\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/26\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/26\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "G",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "anderson - ceres (storage)",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/27\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/27\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/27\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/27\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "H",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "anderson - eros (storage)",
+              "instant": true
+            },
+            {
+              "expr": "max(label_replace(rate(ifHCInOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/28\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/28\"} * 1e6), \"d\", \"in\", \"\", \"\") or label_replace(rate(ifHCOutOctets{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/28\"}[5m]) * 8 / (ifHighSpeed{device=\"anderson\",ifName=~\"Ten-GigabitEthernet1/0/28\"} * 1e6), \"d\", \"out\", \"\", \"\"))",
+              "refId": "I",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "legendFormat": "anderson - pallas (storage)",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.3
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.6
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.85
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "gradient",
+            "showUnfilled": true,
+            "valueMode": "color",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 17,
+            "w": 24,
+            "h": 9
+          },
+          "id": 2
+        }
+      ],
+      "templating": {
+        "list": []
+      },
+      "annotations": {
+        "list": []
+      },
+      "links": [
+        {
+          "type": "dashboards",
+          "tags": [
+            "homelab"
+          ],
+          "asDropdown": false,
+          "includeVars": false,
+          "keepTime": true,
+          "title": "Homelab",
+          "icon": "external link"
+        }
+      ]
+    }
