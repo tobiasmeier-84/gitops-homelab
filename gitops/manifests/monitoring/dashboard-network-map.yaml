@@ -247,11 +247,11 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "red",
+                          "color": "dark-red",
                           "value": null
                         },
                         {
-                          "color": "green",
+                          "color": "dark-green",
                           "value": 1
                         }
                       ]
@@ -311,7 +311,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 15
+                    "size": 14
                   },
                   "background": {
                     "color": {
@@ -331,9 +331,9 @@ data:
                   },
                   "placement": {
                     "top": 10,
-                    "left": 270,
-                    "width": 170,
-                    "height": 56
+                    "left": 40,
+                    "width": 150,
+                    "height": 52
                   },
                   "connections": [
                     {
@@ -352,7 +352,7 @@ data:
                         "fixed": "#6b7280"
                       },
                       "size": {
-                        "fixed": 4,
+                        "fixed": 3,
                         "min": 1,
                         "max": 10
                       }
@@ -372,7 +372,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 15
+                    "size": 14
                   },
                   "background": {
                     "color": {
@@ -391,10 +391,10 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "top": 130,
-                    "left": 270,
-                    "width": 170,
-                    "height": 56
+                    "top": 100,
+                    "left": 40,
+                    "width": 150,
+                    "height": 52
                   },
                   "connections": [
                     {
@@ -413,7 +413,7 @@ data:
                         "fixed": "#6b7280"
                       },
                       "size": {
-                        "fixed": 4,
+                        "fixed": 3,
                         "min": 1,
                         "max": 10
                       }
@@ -433,7 +433,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 15
+                    "size": 14
                   },
                   "background": {
                     "color": {
@@ -452,10 +452,10 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "top": 270,
-                    "left": 270,
-                    "width": 170,
-                    "height": 56
+                    "top": 190,
+                    "left": 40,
+                    "width": 150,
+                    "height": 52
                   },
                   "connections": [
                     {
@@ -474,28 +474,7 @@ data:
                         "fixed": "#6b7280"
                       },
                       "size": {
-                        "fixed": 4,
-                        "min": 1,
-                        "max": 10
-                      }
-                    },
-                    {
-                      "source": {
-                        "x": -0.6,
-                        "y": 1
-                      },
-                      "target": {
-                        "x": -0.3,
-                        "y": -1
-                      },
-                      "targetName": "ceres",
-                      "path": "straight",
-                      "color": {
-                        "field": "link_medina_ceres",
-                        "fixed": "#6b7280"
-                      },
-                      "size": {
-                        "fixed": 4,
+                        "fixed": 3,
                         "min": 1,
                         "max": 10
                       }
@@ -506,8 +485,29 @@ data:
                         "y": 1
                       },
                       "target": {
-                        "x": -0.3,
-                        "y": -1
+                        "x": -1,
+                        "y": 0
+                      },
+                      "targetName": "ceres",
+                      "path": "straight",
+                      "color": {
+                        "field": "link_medina_ceres",
+                        "fixed": "#6b7280"
+                      },
+                      "size": {
+                        "fixed": 3,
+                        "min": 1,
+                        "max": 10
+                      }
+                    },
+                    {
+                      "source": {
+                        "x": 0,
+                        "y": 1
+                      },
+                      "target": {
+                        "x": -1,
+                        "y": 0
                       },
                       "targetName": "eros",
                       "path": "straight",
@@ -516,19 +516,19 @@ data:
                         "fixed": "#6b7280"
                       },
                       "size": {
-                        "fixed": 4,
+                        "fixed": 3,
                         "min": 1,
                         "max": 10
                       }
                     },
                     {
                       "source": {
-                        "x": 0.6,
+                        "x": 0,
                         "y": 1
                       },
                       "target": {
-                        "x": -0.3,
-                        "y": -1
+                        "x": -1,
+                        "y": 0
                       },
                       "targetName": "pallas",
                       "path": "straight",
@@ -537,7 +537,7 @@ data:
                         "fixed": "#6b7280"
                       },
                       "size": {
-                        "fixed": 4,
+                        "fixed": 3,
                         "min": 1,
                         "max": 10
                       }
@@ -557,7 +557,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 15
+                    "size": 14
                   },
                   "background": {
                     "color": {
@@ -576,20 +576,20 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "top": 270,
-                    "left": 690,
-                    "width": 170,
-                    "height": 56
+                    "top": 190,
+                    "left": 500,
+                    "width": 150,
+                    "height": 52
                   },
                   "connections": [
                     {
                       "source": {
-                        "x": -0.6,
+                        "x": 0,
                         "y": 1
                       },
                       "target": {
-                        "x": 0.3,
-                        "y": -1
+                        "x": 1,
+                        "y": 0
                       },
                       "targetName": "ceres",
                       "path": "straight",
@@ -598,7 +598,7 @@ data:
                         "fixed": "#6b7280"
                       },
                       "size": {
-                        "fixed": 4,
+                        "fixed": 3,
                         "min": 1,
                         "max": 10
                       }
@@ -609,8 +609,8 @@ data:
                         "y": 1
                       },
                       "target": {
-                        "x": 0.3,
-                        "y": -1
+                        "x": 1,
+                        "y": 0
                       },
                       "targetName": "eros",
                       "path": "straight",
@@ -619,19 +619,19 @@ data:
                         "fixed": "#6b7280"
                       },
                       "size": {
-                        "fixed": 4,
+                        "fixed": 3,
                         "min": 1,
                         "max": 10
                       }
                     },
                     {
                       "source": {
-                        "x": 0.6,
+                        "x": 0,
                         "y": 1
                       },
                       "target": {
-                        "x": 0.3,
-                        "y": -1
+                        "x": 1,
+                        "y": 0
                       },
                       "targetName": "pallas",
                       "path": "straight",
@@ -640,7 +640,7 @@ data:
                         "fixed": "#6b7280"
                       },
                       "size": {
-                        "fixed": 4,
+                        "fixed": 3,
                         "min": 1,
                         "max": 10
                       }
@@ -660,7 +660,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 15
+                    "size": 14
                   },
                   "background": {
                     "color": {
@@ -679,10 +679,10 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "top": 460,
-                    "left": 60,
-                    "width": 170,
-                    "height": 56
+                    "top": 320,
+                    "left": 270,
+                    "width": 150,
+                    "height": 52
                   },
                   "connections": []
                 },
@@ -699,7 +699,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 15
+                    "size": 14
                   },
                   "background": {
                     "color": {
@@ -718,10 +718,10 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "top": 460,
-                    "left": 480,
-                    "width": 170,
-                    "height": 56
+                    "top": 410,
+                    "left": 270,
+                    "width": 150,
+                    "height": 52
                   },
                   "connections": []
                 },
@@ -738,7 +738,7 @@ data:
                     },
                     "align": "center",
                     "valign": "middle",
-                    "size": 15
+                    "size": 14
                   },
                   "background": {
                     "color": {
@@ -757,10 +757,10 @@ data:
                     "vertical": "top"
                   },
                   "placement": {
-                    "top": 460,
-                    "left": 900,
-                    "width": 170,
-                    "height": 56
+                    "top": 500,
+                    "left": 270,
+                    "width": 150,
+                    "height": 52
                   },
                   "connections": []
                 }
@@ -770,7 +770,7 @@ data:
           "gridPos": {
             "x": 0,
             "y": 0,
-            "w": 24,
+            "w": 14,
             "h": 17
           },
           "id": 1
@@ -920,10 +920,10 @@ data:
             }
           },
           "gridPos": {
-            "x": 0,
-            "y": 17,
-            "w": 24,
-            "h": 9
+            "x": 14,
+            "y": 0,
+            "w": 10,
+            "h": 17
           },
           "id": 2
         }
