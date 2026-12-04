@@ -117,3 +117,34 @@ spec:
           annotations:
             summary: "Critical guest {{ $labels.id }} is stopped"
             description: "A guest tagged `critical` in Proxmox is not running."
+    - name: urgent-network
+      rules:
+        # Gateway and switches are urgent. Client-subnet devices (devolo, AirPort) and the internet are dashboard-only (warning).
+        - alert: NetworkInfraDown
+          expr: probe_success{job="probe-icmp-mgmt"} == 0
+          for: 5m
+          labels: {severity: urgent, domain: belt}
+          annotations:
+            summary: "{{ $labels.device }} ({{ $labels.instance }}) does not answer ping"
+            description: "The {{ $labels.role }} {{ $labels.device }} has not answered ping for 5 minutes."
+        - alert: SnmpScrapeFailing
+          expr: up{job=~"snmp-.*"} == 0
+          for: 15m
+          labels: {severity: warning, domain: belt}
+          annotations:
+            summary: "SNMP polling of {{ $labels.device }} fails"
+            description: "snmp-exporter cannot read {{ $labels.device }} ({{ $labels.instance }}): credentials, ACL or firewall."
+        - alert: HomeDeviceDown
+          expr: probe_success{job="probe-icmp-home"} == 0
+          for: 10m
+          labels: {severity: warning, domain: belt}
+          annotations:
+            summary: "{{ $labels.device }} ({{ $labels.instance }}) does not answer ping"
+            description: "Client-subnet device {{ $labels.device }} has not answered ping for 10 minutes (powerline link or power)."
+        - alert: InternetUnreachable
+          expr: max(probe_success{job="probe-icmp-internet"}) == 0
+          for: 5m
+          labels: {severity: warning, domain: belt}
+          annotations:
+            summary: "Internet unreachable from the cluster"
+            description: "Neither 1.1.1.1 nor 9.9.9.9 answers ping. Alert e-mail cannot leave while this lasts; the external heartbeat (stage 3) covers it."

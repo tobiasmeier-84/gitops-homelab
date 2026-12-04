@@ -1,0 +1,112 @@
+# blackbox_exporter (ICMP ping) and snmp_exporter (SNMPv3 via the Secret snmp-exporter-auth).
+# ICMP needs CAP_NET_RAW: the container runs as root with ALL capabilities dropped except NET_RAW, read-only filesystem.
+# Pinned versions could not be verified against the registry tag list; fallback is :latest.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: blackbox-exporter-config
+  namespace: monitoring
+data:
+  blackbox.yml: |
+    modules:
+      icmp:
+        prober: icmp
+        timeout: 5s
+        icmp:
+          preferred_ip_protocol: ip4
+          ip_protocol_fallback: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blackbox-exporter
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: blackbox-exporter}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: blackbox-exporter}
+    spec:
+      containers:
+        - name: blackbox-exporter
+          image: prom/blackbox-exporter:v0.27.0
+          args: ["--config.file=/config/blackbox.yml"]
+          ports:
+            - {name: http, containerPort: 9115}
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL], add: [NET_RAW]}
+          readinessProbe:
+            httpGet: {path: /-/healthy, port: http}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+      volumes:
+        - name: config
+          configMap: {name: blackbox-exporter-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blackbox-exporter
+  namespace: monitoring
+spec:
+  selector: {app.kubernetes.io/name: blackbox-exporter}
+  ports:
+    - {name: http, port: 9115, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snmp-exporter
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: snmp-exporter}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: snmp-exporter}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: snmp-exporter
+          image: prom/snmp-exporter:v0.29.0
+          args:
+            - --config.file=/etc/snmp_exporter/snmp.yml
+            - --config.file=/etc/snmp_exporter/auth/auths.yml
+          ports:
+            - {name: http, containerPort: 9116}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            httpGet: {path: /-/healthy, port: http}
+          volumeMounts:
+            - {name: auth, mountPath: /etc/snmp_exporter/auth, readOnly: true}
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {memory: 128Mi}
+      volumes:
+        - name: auth
+          secret: {secretName: snmp-exporter-auth}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: snmp-exporter
+  namespace: monitoring
+spec:
+  selector: {app.kubernetes.io/name: snmp-exporter}
+  ports:
+    - {name: http, port: 9116, targetPort: http}

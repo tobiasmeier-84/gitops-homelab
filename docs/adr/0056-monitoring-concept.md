@@ -73,3 +73,10 @@ RKE2's default NetworkPolicy in kube-system allows only port 53 to CoreDNS; the 
 
 ## Addendum: Detail dashboards
 Besides "Homelab overview" there are four detail dashboards (ConfigMaps in gitops/manifests/monitoring, picked up by the Grafana sidecar): Proxmox and VMs, Kubernetes cluster (including "does everything fit if the biggest node fails"), ArgoCD and backups (tag-based), Longhorn storage. All are tagged `homelab`, so each shows a link bar to the others. Built from metrics verified on the running Prometheus; extras planned: HAProxy, PostgreSQL (CloudNativePG), CoreDNS, network.
+
+## Addendum: Network monitoring
+- **Policy:** any monitored device in the client (HOME) subnet is checked only via ping or encrypted traffic (SNMPv3, SSH, TLS syslog). Today that is ping only (4 devolo adapters, AirPort AP01). Plain syslog is acceptable only inside the MGMT VLAN.
+- **MGMT devices** (RV320 `tycho` 10.10.10.1, switches `medina` 10.10.10.2 and `anderson` 10.10.10.3): ping (blackbox_exporter) and SNMPv3 authPriv with SHA/AES-128 (strongest the HPE 5130 offers) via snmp_exporter; separate credentials per device class (RV320 limited to 16 characters), SOPS files snmp-rv320.enc.yaml and snmp-switches.enc.yaml, Secret `snmp-exporter-auth`. SNMP on the switches is restricted by ACL to 10.10.10.0/24.
+- **Reaching HOME:** the nodes' default route is the EGRESS interface (ADR-0031), so probes to 192.168.101.x leave with 10.10.50.41-43. A manual RV320 rule allows ICMP only from those addresses to the five device addresses (ADR-0033); the same rule belongs in `opentofu/medina` when the MikroTik replaces the RV320.
+- **Alerts:** gateway/switch ping failure is urgent ([belt]); home devices, SNMP failures and internet loss are dashboard-only. Syslog and logs: stage 5 with Loki.
+- Device names tycho/medina swap at the MikroTik cutover (ADR-0051); labels `role` stay stable, names are updated in scrapeconfigs-network.yaml then.

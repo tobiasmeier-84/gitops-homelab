@@ -294,3 +294,9 @@ and needs updating to match — otherwise the docs actively mislead anyone
 - Proxmox firewall is disabled (node-exporter 9100 is only reachable because it is bound to the management IP); restrict 9100/8006 to the RKE2 nodes at network level (MikroTik) or enable pve-firewall carefully (lock-out risk).
 - Tag the infrastructure VMs (triton, nereid, proteus, titania, oberon, deimos, RKE2 nodes) `critical` in Proxmox so ProxmoxCriticalGuestStopped covers them.
 - The RV320 e-mail ping is the only external check until stage 3 (heartbeat); when it is switched off there is no outside view of a total outage.
+
+## Network monitoring follow-ups
+- Weather map (Grafana Canvas) once the interface names of the real links are known from the SNMP data.
+- AirPort AP01: ping only; SNMP v2c would need the Windows AirPort Utility 5.6.1 and violates the client-subnet policy, so not planned.
+- Third-party device monitoring through syslog (Loki + Alloy, TLS where the device supports it): stage 5.
+- At the MikroTik cutover: new SNMPv3 profile for RouterOS, swap device names, move the ICMP rule into opentofu/medina.

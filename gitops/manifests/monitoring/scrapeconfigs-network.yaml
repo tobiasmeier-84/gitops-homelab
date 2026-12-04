@@ -1,0 +1,124 @@
+# Network monitoring (ADR-0056 addendum). Client-subnet devices (home): ICMP ping only. MGMT devices: ping + SNMPv3.
+# ScrapeConfigs need the label release=monitoring.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: probe-icmp-mgmt
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  jobName: probe-icmp-mgmt
+  scrapeInterval: 30s
+  scrapeTimeout: 20s
+  metricsPath: /probe
+  params:
+    module: [icmp]
+  staticConfigs:
+    - targets: ["10.10.10.1"]
+      labels: {device: tycho, role: gateway}
+    - targets: ["10.10.10.2"]
+      labels: {device: medina, role: switch}
+    - targets: ["10.10.10.3"]
+      labels: {device: anderson, role: switch}
+  relabelings:
+    - {action: replace, sourceLabels: [__address__], targetLabel: __param_target}
+    - {action: replace, sourceLabels: [__param_target], targetLabel: instance}
+    - {action: replace, targetLabel: __address__, replacement: "blackbox-exporter.monitoring.svc:9115"}
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: probe-icmp-home
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  jobName: probe-icmp-home
+  scrapeInterval: 30s
+  scrapeTimeout: 20s
+  metricsPath: /probe
+  params:
+    module: [icmp]
+  staticConfigs:
+    - targets: ["192.168.101.20"]
+      labels: {device: devolo-lan, role: powerline}
+    - targets: ["192.168.101.21"]
+      labels: {device: devolo-wlan-buero, role: powerline}
+    - targets: ["192.168.101.22"]
+      labels: {device: devolo-wlan-keller, role: powerline}
+    - targets: ["192.168.101.23"]
+      labels: {device: devolo-4, role: powerline}
+    - targets: ["192.168.101.101"]
+      labels: {device: airport-ap01, role: access-point}
+  relabelings:
+    - {action: replace, sourceLabels: [__address__], targetLabel: __param_target}
+    - {action: replace, sourceLabels: [__param_target], targetLabel: instance}
+    - {action: replace, targetLabel: __address__, replacement: "blackbox-exporter.monitoring.svc:9115"}
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: probe-icmp-internet
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  jobName: probe-icmp-internet
+  scrapeInterval: 30s
+  scrapeTimeout: 20s
+  metricsPath: /probe
+  params:
+    module: [icmp]
+  staticConfigs:
+    - targets: ["1.1.1.1"]
+      labels: {device: cloudflare-dns, role: internet}
+    - targets: ["9.9.9.9"]
+      labels: {device: quad9-dns, role: internet}
+  relabelings:
+    - {action: replace, sourceLabels: [__address__], targetLabel: __param_target}
+    - {action: replace, sourceLabels: [__param_target], targetLabel: instance}
+    - {action: replace, targetLabel: __address__, replacement: "blackbox-exporter.monitoring.svc:9115"}
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: snmp-rv320
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  jobName: snmp-rv320
+  scrapeInterval: 60s
+  scrapeTimeout: 20s
+  metricsPath: /snmp
+  params:
+    module: [if_mib]
+    auth: [rv320]
+  staticConfigs:
+    - targets: ["10.10.10.1"]
+      labels: {device: tycho, role: gateway}
+  relabelings:
+    - {action: replace, sourceLabels: [__address__], targetLabel: __param_target}
+    - {action: replace, sourceLabels: [__param_target], targetLabel: instance}
+    - {action: replace, targetLabel: __address__, replacement: "snmp-exporter.monitoring.svc:9116"}
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: snmp-switches
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  jobName: snmp-switches
+  scrapeInterval: 60s
+  scrapeTimeout: 20s
+  metricsPath: /snmp
+  params:
+    module: [if_mib]
+    auth: [switches]
+  staticConfigs:
+    - targets: ["10.10.10.2"]
+      labels: {device: medina, role: switch}
+    - targets: ["10.10.10.3"]
+      labels: {device: anderson, role: switch}
+  relabelings:
+    - {action: replace, sourceLabels: [__address__], targetLabel: __param_target}
+    - {action: replace, sourceLabels: [__param_target], targetLabel: instance}
+    - {action: replace, targetLabel: __address__, replacement: "snmp-exporter.monitoring.svc:9116"}
