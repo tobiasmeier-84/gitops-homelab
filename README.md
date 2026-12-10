@@ -1,4 +1,4 @@
-# homelab-k8s
+# gitops-homelab
 
 A Kubernetes platform on a 3-node Proxmox home lab, defined almost entirely as code: hypervisor install, VM provisioning, OS configuration, cluster bootstrap and workload delivery all live in this repository, and it runs live services (see [Status](#status)).
 
